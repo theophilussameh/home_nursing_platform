@@ -17,6 +17,8 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   bool _isLoading = false;
 
@@ -28,6 +30,8 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
     _cityController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -60,6 +64,17 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
     }
     return null;
   }
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) return 'ادخل كلمة المرور';
+    if (value.length < 8) return 'كلمة المرور 8 خانات على الأقل';
+    return null;
+  }
+
+  String? _validateConfirmPassword(String? value) {
+    if (value == null || value.isEmpty) return 'أكّد كلمة المرور';
+    if (value != _passwordController.text) return 'كلمتا المرور غير متطابقتين';
+    return null;
+  }
 
   // ───────────── Supabase ─────────────
 
@@ -68,6 +83,7 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
     required String fullName,
     required String city,
     required String email,
+    required String password,
     String? phone,
   }) async {
 
@@ -91,6 +107,7 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
         fullName: _nameController.text.trim(),
         city: _cityController.text.trim(),
         email: _emailController.text.trim(),
+        password: _passwordController.text,
         phone: phone.isEmpty ? null : phone,
       );
 
@@ -221,12 +238,25 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
             hint: 'sample@gmail.com',
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.done,
             validator: _validateEmail,
           ),
           const SizedBox(height: 16),
-          _buildInfoBox(),
+          AppPasswordField(
+            label: 'كلمة المرور',
+            hint: '8 خانات على الأقل',
+            controller: _passwordController,
+            validator: _validatePassword,
+          ),
           const SizedBox(height: 16),
+          AppPasswordField(
+            label: 'تأكيد كلمة المرور',
+            hint: 'أعد كتابة كلمة المرور',
+            controller: _confirmPasswordController,
+            validator: _validateConfirmPassword,
+            textInputAction: TextInputAction.done,
+          ),
+          const SizedBox(height: 16),
+          _buildInfoBox(),
         ],
       ),
     );
