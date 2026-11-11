@@ -1,0 +1,224 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../assests/colors.dart';
+
+
+
+
+// the house icon
+class HouseIconPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * 0.06
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+
+    final roof = Path()
+      ..moveTo(w * 0.04, h * 0.48)
+      ..lineTo(w * 0.50, h * 0.06)
+      ..lineTo(w * 0.96, h * 0.48);
+
+
+    final walls = Path()
+      ..moveTo(w * 0.18, h * 0.40)
+      ..lineTo(w * 0.18, h * 0.94)
+      ..lineTo(w * 0.82, h * 0.94)
+      ..lineTo(w * 0.82, h * 0.40);
+
+
+    final cx = w * 0.50;
+    final cy = h * 0.64;
+    final arm = w * 0.12;
+    final plus = Path()
+      ..moveTo(cx - arm, cy)
+      ..lineTo(cx + arm, cy)
+      ..moveTo(cx, cy - arm)
+      ..lineTo(cx, cy + arm);
+
+    canvas.drawPath(roof, paint);
+    canvas.drawPath(walls, paint);
+    canvas.drawPath(plus, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
+class PrimaryButton extends StatelessWidget {
+  const PrimaryButton({
+    super.key,
+    required this.text,
+    required this.onPressed,
+    this.isLoading = false,
+  });
+
+  final String text;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 54,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: kBlue,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: const Color(0xFFB8CDF0),
+          disabledForegroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+        child: isLoading
+            ? const SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.5,
+            color: Colors.white,
+          ),
+        )
+            : Text(
+          text,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+
+// the registeration fields
+InputDecoration appInputDecoration(String hint) {
+  OutlineInputBorder border(Color color, [double width = 1]) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: color, width: width),
+    );
+  }
+
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: const TextStyle(fontSize: 14, color: kGrey),
+    filled: true,
+    fillColor: Colors.white,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    enabledBorder: border(kBorder),
+    focusedBorder: border(kBlue, 1.5),
+    errorBorder: border(const Color(0xFFD64545)),
+    focusedErrorBorder: border(const Color(0xFFD64545), 1.5),
+    errorStyle: const TextStyle(fontSize: 12),
+  );
+}
+
+
+class AppTextField extends StatelessWidget {
+  const AppTextField({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.controller,
+    this.keyboardType,
+    this.validator,
+    this.inputFormatters,
+    this.textInputAction = TextInputAction.next,
+  });
+
+  final String label;
+  final String hint;
+  final TextEditingController controller;
+  final TextInputType? keyboardType;
+  final String? Function(String?)? validator;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextInputAction textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: kNavy,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: controller,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          validator: validator,
+          inputFormatters: inputFormatters,
+          style: const TextStyle(fontSize: 14, color: kNavy),
+          decoration: appInputDecoration(hint),
+        ),
+      ],
+    );
+  }
+}
+
+
+class AppDropdownField extends StatelessWidget {
+  const AppDropdownField({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.items,
+    required this.onChanged,
+    this.validator,
+  });
+
+  final String label;
+  final String hint;
+  final List<String> items;
+  final ValueChanged<String?> onChanged;
+  final String? Function(String?)? validator;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: kNavy,
+          ),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          isExpanded: true,
+          icon: const Icon(Icons.keyboard_arrow_down, color: kBlue),
+          style: const TextStyle(fontSize: 14, color: kNavy, fontFamily: 'Cairo'),
+          decoration: appInputDecoration(hint),
+          validator: validator,
+          onChanged: onChanged,
+          items: items
+              .map((city) => DropdownMenuItem(value: city, child: Text(city)))
+              .toList(),
+        ),
+      ],
+    );
+  }
+}
