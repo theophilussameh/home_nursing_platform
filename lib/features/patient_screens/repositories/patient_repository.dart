@@ -1,0 +1,48 @@
+import 'package:flutter/foundation.dart';
+import 'package:home_nursing_platform/features/patient_screens/models/patient_model.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class PatientRepository {
+  PatientRepository({SupabaseClient? client})
+    : _client = client ?? Supabase.instance.client;
+
+  final SupabaseClient _client;
+
+  /// تسجيل بروفايل مريض جديد.
+  Future<Patient> registerPatientProfile(Patient patient) async {
+    if (patient.id.isEmpty ||
+        patient.fullName.isEmpty ||
+        patient.cityAndDistrict.isEmpty ||
+        patient.phoneNumber.isEmpty ||
+        patient.email.isEmpty) {
+      throw Exception('All fields including phone number are required.');
+    }
+
+    try {
+      final data = await _client
+          .from('patients')
+          .insert(patient.toJson())
+          .select()
+          .single();
+      return Patient.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error inserting patient profile: ${e.message}');
+      rethrow;
+    }
+  }
+
+  /// جلب بروفايل المريض بالـ ID.
+  Future<Patient> getPatientProfile(String patientId) async {
+    try {
+      final data = await _client
+          .from('patients')
+          .select()
+          .eq('id', patientId)
+          .single();
+      return Patient.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error fetching patient profile: ${e.message}');
+      rethrow;
+    }
+  }
+}

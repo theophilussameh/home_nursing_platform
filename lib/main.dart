@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
 import 'features/starting_screens/start.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url:
+        'https://supabase.com/dashboard/project/thmiieghfckxweaitisg/settings/api-keys',
+    publishableKey: 'sb_publishable_qKU2vOmeXMO3UbhZ0wW9RQ_Te5sWllR',
+  );
+
   runApp(const MyApp());
 }
 
