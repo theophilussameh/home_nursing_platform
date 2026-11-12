@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../assests/colors.dart';
-
-
-
+import '../../../core/colors/colors.dart';
 
 // the house icon
 class HouseIconPainter extends CustomPainter {
@@ -19,19 +16,16 @@ class HouseIconPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-
     final roof = Path()
       ..moveTo(w * 0.04, h * 0.48)
       ..lineTo(w * 0.50, h * 0.06)
       ..lineTo(w * 0.96, h * 0.48);
-
 
     final walls = Path()
       ..moveTo(w * 0.18, h * 0.40)
       ..lineTo(w * 0.18, h * 0.94)
       ..lineTo(w * 0.82, h * 0.94)
       ..lineTo(w * 0.82, h * 0.40);
-
 
     final cx = w * 0.50;
     final cy = h * 0.64;
@@ -50,7 +44,6 @@ class HouseIconPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
 
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
@@ -83,26 +76,24 @@ class PrimaryButton extends StatelessWidget {
         ),
         child: isLoading
             ? const SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.5,
-            color: Colors.white,
-          ),
-        )
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: Colors.white,
+                ),
+              )
             : Text(
-          text,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+                text,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
       ),
     );
   }
 }
-
-
 
 // the registeration fields
 InputDecoration appInputDecoration(String hint) {
@@ -126,7 +117,6 @@ InputDecoration appInputDecoration(String hint) {
     errorStyle: const TextStyle(fontSize: 12),
   );
 }
-
 
 class AppTextField extends StatelessWidget {
   const AppTextField({
@@ -176,7 +166,6 @@ class AppTextField extends StatelessWidget {
   }
 }
 
-
 class AppDropdownField extends StatelessWidget {
   const AppDropdownField({
     super.key,
@@ -210,7 +199,11 @@ class AppDropdownField extends StatelessWidget {
         DropdownButtonFormField<String>(
           isExpanded: true,
           icon: const Icon(Icons.keyboard_arrow_down, color: kBlue),
-          style: const TextStyle(fontSize: 14, color: kNavy, fontFamily: 'Cairo'),
+          style: const TextStyle(
+            fontSize: 14,
+            color: kNavy,
+            fontFamily: 'Cairo',
+          ),
           decoration: appInputDecoration(hint),
           validator: validator,
           onChanged: onChanged,

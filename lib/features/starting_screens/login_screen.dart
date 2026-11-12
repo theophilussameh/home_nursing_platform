@@ -27,21 +27,23 @@ class MyApp extends StatelessWidget {
   }
 }
 
-
 // ============================================================================
 // 2. DESIGN TOKENS (APP COLORS)
 // ============================================================================
 
 /// Centralized color palette for consistent UI styling across the app
 abstract class AppColors {
-  static const primary = Color(0xFF1E6FE0);  // Primary brand color for buttons and highlights
-  static const navy = Color(0xFF0F2A5C);     // Dark navy for titles and main text
-  static const grey = Color(0xFF8A94A6);     // Neutral grey for subtext and icons
-  static const border = Color(0xFFE3E8EF);   // Border color for input fields
-  static const softBlue = Color(0xFFEAF2FE); // Light blue background for icon containers
-  static const white = Colors.white;         // Standard white
+  static const primary = Color(
+    0xFF1E6FE0,
+  ); // Primary brand color for buttons and highlights
+  static const navy = Color(0xFF0F2A5C); // Dark navy for titles and main text
+  static const grey = Color(0xFF8A94A6); // Neutral grey for subtext and icons
+  static const border = Color(0xFFE3E8EF); // Border color for input fields
+  static const softBlue = Color(
+    0xFFEAF2FE,
+  ); // Light blue background for icon containers
+  static const white = Colors.white; // Standard white
 }
-
 
 // ============================================================================
 // 3. LOGIN SCREEN - UI & STATE MANAGEMENT
@@ -56,10 +58,12 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   // --- Controllers & State Variables ---
-  final _formKey = GlobalKey<FormState>();            // Form key for validation state
-  final _userController = TextEditingController();    // Controller for username/email input
-  final _passwordController = TextEditingController();// Controller for password input
-  bool _obscure = true;                               // Password visibility toggle state
+  final _formKey = GlobalKey<FormState>(); // Form key for validation state
+  final _userController =
+      TextEditingController(); // Controller for username/email input
+  final _passwordController =
+      TextEditingController(); // Controller for password input
+  bool _obscure = true; // Password visibility toggle state
 
   @override
   void dispose() {
@@ -79,7 +83,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl, // Set overall layout direction to RTL for Arabic
+      textDirection:
+          TextDirection.rtl, // Set overall layout direction to RTL for Arabic
       child: Scaffold(
         backgroundColor: AppColors.white,
         body: SafeArea(
@@ -91,12 +96,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 16),
-                  
+
                   // Top navigation header bar
                   _TopBar(onBack: () => Navigator.maybePop(context)),
-                  
+
                   const SizedBox(height: 32),
-                  
+
                   // Header text section
                   const Text(
                     'أهلًا بك في رِعاية',
@@ -111,9 +116,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     'خطوة بسيطة، ونوصلك برعاية موثوقة قريبة منك.',
                     style: TextStyle(fontSize: 12, color: AppColors.grey),
                   ),
-                  
+
                   const SizedBox(height: 28),
-                  
+
                   // Username / Email input field
                   const _FieldLabel('اسم المستخدم او البريد الالكتروني'),
                   const SizedBox(height: 8),
@@ -121,12 +126,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _userController,
                     hint: 'Alexm@gmail.com',
                     keyboardType: TextInputType.emailAddress,
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'هذا الحقل مطلوب' : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'هذا الحقل مطلوب'
+                        : null,
                   ),
-                  
+
                   const SizedBox(height: 20),
-                  
+
                   // Password input field with visibility toggle icon
                   const _FieldLabel('كلمة المرور'),
                   const SizedBox(height: 8),
@@ -148,9 +154,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? 'كلمة المرور يجب ألا تقل عن 8 أحرف'
                         : null,
                   ),
-                  
+
                   const SizedBox(height: 24),
-                  
+
                   // Forgot password button
                   Center(
                     child: TextButton(
@@ -167,14 +173,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 8),
-                  
+
                   // Primary submit button
                   PrimaryButton(text: 'تسجيل الدخول', onPressed: _onLogin),
-                  
+
                   const SizedBox(height: 12),
-                  
+
                   // Sign up navigation link
                   Center(
                     child: TextButton(
@@ -191,9 +197,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 8),
-                  
+
                   // Terms and privacy disclaimer
                   const Center(
                     child: Text(
@@ -206,7 +212,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 24),
                 ],
               ),
@@ -217,7 +223,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-
 
 // ============================================================================
 // 4. PRIVATE LOCAL WIDGETS (EXCLUSIVELY USED IN LOGIN SCREEN)
@@ -234,7 +239,11 @@ class _TopBar extends StatelessWidget {
       children: [
         InkWell(
           onTap: onBack,
-          child: const Icon(Icons.arrow_forward, color: AppColors.navy, size: 26),
+          child: const Icon(
+            Icons.arrow_forward,
+            color: AppColors.navy,
+            size: 26,
+          ),
         ),
         const Expanded(
           child: Text(
@@ -283,7 +292,6 @@ class _FieldLabel extends StatelessWidget {
   }
 }
 
-
 // ============================================================================
 // 5. REUSABLE CUSTOM WIDGETS (GLOBAL SHARED WIDGETS)
 // ============================================================================
@@ -309,9 +317,9 @@ class AppTextField extends StatelessWidget {
 
   // Helper method for standard rounded input borders
   OutlineInputBorder _border(Color color) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: color),
-      );
+    borderRadius: BorderRadius.circular(14),
+    borderSide: BorderSide(color: color),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -325,7 +333,10 @@ class AppTextField extends StatelessWidget {
         hintText: hint,
         hintStyle: const TextStyle(fontSize: 13, color: AppColors.grey),
         suffixIcon: suffix,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
         enabledBorder: _border(AppColors.border),
         focusedBorder: _border(AppColors.primary),
         errorBorder: _border(Colors.red),
@@ -340,11 +351,7 @@ class PrimaryButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
 
-  const PrimaryButton({
-    super.key,
-    required this.text,
-    this.onPressed,
-  });
+  const PrimaryButton({super.key, required this.text, this.onPressed});
 
   @override
   Widget build(BuildContext context) {

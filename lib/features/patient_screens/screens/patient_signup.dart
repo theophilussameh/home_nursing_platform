@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../shared_widgets/custom_widget.dart';
-import '../assests/colors.dart';
-
+import '../../../core/colors/colors.dart';
 
 class PatientSignupScreen extends StatefulWidget {
   const PatientSignupScreen({super.key});
@@ -13,7 +12,7 @@ class PatientSignupScreen extends StatefulWidget {
 
 class _PatientSignupScreenState extends State<PatientSignupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _cityController =TextEditingController();
+  final _cityController = TextEditingController();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
@@ -21,8 +20,6 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
   final _confirmPasswordController = TextEditingController();
 
   bool _isLoading = false;
-
-
 
   @override
   void dispose() {
@@ -64,6 +61,7 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
     }
     return null;
   }
+
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) return 'ادخل كلمة المرور';
     if (value.length < 8) return 'كلمة المرور 8 خانات على الأقل';
@@ -78,7 +76,6 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
 
   // ───────────── Supabase ─────────────
 
-
   Future<void> _registerPatient({
     required String fullName,
     required String city,
@@ -86,12 +83,8 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
     required String password,
     String? phone,
   }) async {
-
     await Future.delayed(const Duration(seconds: 1));
   }
-
-
-
 
   // ───────────── IsLoading ─────────────
 
@@ -116,15 +109,13 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
       debugPrint('تم التسجيل بنجاح');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('حدث خطأ، حاول مجدداً')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('حدث خطأ، حاول مجدداً')));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
-
-
 
   // ───────────── ui ─────────────
 
@@ -155,7 +146,11 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
               color: const Color(0xFFE3EEFC),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.headset_mic_outlined, color: kBlue, size: 20),
+            child: const Icon(
+              Icons.headset_mic_outlined,
+              color: kBlue,
+              size: 20,
+            ),
           ),
         ],
       ),
@@ -296,7 +291,7 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
                 Expanded(
                   child: SingleChildScrollView(
                     keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
                     child: _buildForm(),
                   ),

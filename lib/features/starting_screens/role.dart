@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../assests/colors.dart';
-import '../shared_widgets/custom_widget.dart';
-import 'patient_signup.dart';
+import '../../core/colors/colors.dart';
+import '../patient_screens/shared_widgets/custom_widget.dart';
+import '../patient_screens/screens/patient_signup.dart';
 
 enum UserRole { nurse, patient }
 
@@ -13,7 +13,7 @@ class RoleScreen extends StatefulWidget {
 }
 
 class _RoleScreenState extends State<RoleScreen> {
-  UserRole? _selected ;
+  UserRole? _selected;
   void _onContinue() {
     if (_selected == UserRole.patient) {
       Navigator.push(
@@ -24,6 +24,7 @@ class _RoleScreenState extends State<RoleScreen> {
       debugPrint('صفحة تسجيل الممرض ');
     }
   }
+
   Widget _buildHeader() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,8 +123,9 @@ class _RoleScreenState extends State<RoleScreen> {
               builder: (context, constraints) {
                 return SingleChildScrollView(
                   child: ConstrainedBox(
-                    constraints:
-                    BoxConstraints(minHeight: constraints.maxHeight),
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
                     child: IntrinsicHeight(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
@@ -136,7 +138,8 @@ class _RoleScreenState extends State<RoleScreen> {
                             const SizedBox(height: 28),
                             _buildMiddle(),
                             const Spacer(),
-                            PrimaryButton(                                   // 👈 الجديد
+                            PrimaryButton(
+                              // 👈 الجديد
                               text: 'متابعة',
                               onPressed: _selected == null ? null : _onContinue,
                             ),
@@ -251,15 +254,15 @@ class _RadioDot extends StatelessWidget {
       ),
       child: selected
           ? Center(
-        child: Container(
-          width: 10,
-          height: 10,
-          decoration: const BoxDecoration(
-            color: kBlue,
-            shape: BoxShape.circle,
-          ),
-        ),
-      )
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: const BoxDecoration(
+                  color: kBlue,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            )
           : null,
     );
   }

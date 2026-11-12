@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import '../assests/colors.dart';
-import '../shared_widgets/custom_widget.dart';
+import '../../core/colors/colors.dart';
+import '../patient_screens/shared_widgets/custom_widget.dart';
 import 'role.dart';
-
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
