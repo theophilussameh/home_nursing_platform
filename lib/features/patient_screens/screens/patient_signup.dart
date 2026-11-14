@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:home_nursing_platform/authentication/auth_repository.dart';
+import 'package:home_nursing_platform/features/patient_screens/models/patient_model.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import '../shared_widgets/custom_widget.dart';
 import '../../../core/colors/colors.dart';
 
@@ -11,6 +14,7 @@ class PatientSignupScreen extends StatefulWidget {
 }
 
 class _PatientSignupScreenState extends State<PatientSignupScreen> {
+  final _authRepo = AuthRepository();
   final _formKey = GlobalKey<FormState>();
   final _cityController = TextEditingController();
   final _nameController = TextEditingController();
@@ -47,7 +51,7 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
   }
 
   String? _validatePhone(String? value) {
-    if (value == null || value.trim().isEmpty) return null;
+    if (value == null || value.trim().isEmpty) return 'اكتب رقم الموبايل';
     if (!RegExp(r'^01\d{9}$').hasMatch(value.trim())) {
       return 'رقم الموبايل يكون 11 رقم ويبدأ بـ 01';
     }
@@ -74,19 +78,7 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
     return null;
   }
 
-  // ───────────── Supabase ─────────────
-
-  Future<void> _registerPatient({
-    required String fullName,
-    required String city,
-    required String email,
-    required String password,
-    String? phone,
-  }) async {
-    await Future.delayed(const Duration(seconds: 1));
-  }
-
-  // ───────────── IsLoading ─────────────
+  // ───────────── Submit ─────────────
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -94,27 +86,59 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final phone = _phoneController.text.trim();
+      final email = _emailController.text.trim();
 
-      await _registerPatient(
+      final res = await _authRepo.signUpWithPassword(
+        email,
+        _passwordController.text,
+      );
+
+      final user = res.user;
+      // لو الإيميل متسجل قبل كده، Supabase مبيرميش error، بيرجّع identities فاضية
+      if (user == null || (user.identities?.isEmpty ?? false)) {
+        _showMessage('الإيميل ده مسجل قبل كده');
+        return;
+      }
+
+      final patient = Patient(
+        id: user.id,
         fullName: _nameController.text.trim(),
-        city: _cityController.text.trim(),
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-        phone: phone.isEmpty ? null : phone,
+        cityAndDistrict: _cityController.text.trim(),
+        phoneNumber: _phoneController.text.trim(),
+        email: email,
       );
 
       if (!mounted) return;
-      // TODO: الانتقال لصفحة إدخال كود التأكيد (OTP)
-      debugPrint('تم التسجيل بنجاح');
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('حدث خطأ، حاول مجدداً')));
+      // TODO: الانتقال لشاشة OTP وتمرير email و patient:
+      // Navigator.push(context, MaterialPageRoute(
+      //   builder: (_) => OtpScreen(email: email, patient: patient),
+      // ));
+      debugPrint('تم التسجيل: ${patient.id}');
+    } on AuthException catch (e) {
+      _showMessage(_authErrorMessage(e));
+    } catch (_) {
+      _showMessage('حدث خطأ، حاول مجدداً');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  String _authErrorMessage(AuthException e) {
+    switch (e.code) {
+      case 'user_already_exists':
+        return 'الإيميل ده مسجل قبل كده';
+      case 'weak_password':
+        return 'كلمة المرور ضعيفة';
+      case 'over_email_send_rate_limit':
+        return 'حاولت كتير، استنى شوية وجرّب تاني';
+      default:
+        return 'حدث خطأ، حاول مجدداً';
+    }
+  }
+
+  void _showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   // ───────────── ui ─────────────
@@ -217,7 +241,7 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
           ),
           const SizedBox(height: 16),
           AppTextField(
-            label: 'رقم الموبايل (اختياري)',
+            label: 'رقم الموبايل',
             hint: '01xxxxxxxxx',
             controller: _phoneController,
             keyboardType: TextInputType.phone,
@@ -270,7 +294,7 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
           PrimaryButton(
             text: 'تأكيد التسجيل',
             isLoading: _isLoading,
-            onPressed: _submit,
+            onPressed: _isLoading ? null : _submit,
           ),
         ],
       ),
