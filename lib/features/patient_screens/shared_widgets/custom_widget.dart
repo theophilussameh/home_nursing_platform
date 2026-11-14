@@ -215,3 +215,66 @@ class AppDropdownField extends StatelessWidget {
     );
   }
 }
+
+class AppPasswordField extends StatefulWidget {
+  const AppPasswordField({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.controller,
+    this.validator,
+    this.textInputAction = TextInputAction.next,
+  });
+
+  final String label;
+  final String hint;
+  final TextEditingController controller;
+  final String? Function(String?)? validator;
+  final TextInputAction textInputAction;
+
+  @override
+  State<AppPasswordField> createState() => _AppPasswordFieldState();
+}
+
+class _AppPasswordFieldState extends State<AppPasswordField> {
+  bool _obscure = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: kNavy,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: widget.controller,
+          obscureText: _obscure,
+          enableSuggestions: false,
+          autocorrect: false,
+          keyboardType: TextInputType.visiblePassword,
+          textInputAction: widget.textInputAction,
+          validator: widget.validator,
+          style: const TextStyle(fontSize: 14, color: kNavy),
+          decoration: appInputDecoration(widget.hint).copyWith(
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscure
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                color: kGrey,
+              ),
+              onPressed: () => setState(() => _obscure = !_obscure),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
