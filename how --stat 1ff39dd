@@ -1,0 +1,19 @@
+*   [33m1ff39dd[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mui-supabase-integration[m[33m)[m Complete merge
+[31m|[m[32m\[m  
+[31m|[m * [33mccfdbbf[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m otp first edition
+[31m|[m * [33m1670372[m Add .gitkeep to nurse_screens directory
+[31m|[m * [33m9723a62[m Delete lib/features/Nurse_screens
+[31m|[m * [33m08276c4[m Create Nurse_screens
+[31m|[m *   [33m490f73c[m Merge pull request #1 from theophilussameh/ui-supabase-integration
+[31m|[m [33m|[m[34m\[m  
+* [33m|[m [34m|[m [33m5fb05db[m[33m ([m[1;31morigin/ui-supabase-integration[m[33m)[m some integrations
+[34m|[m [33m|[m[34m/[m  
+[34m|[m[34m/[m[33m|[m   
+* [33m|[m [33m53d5555[m Some preparations for integration
+[33m|[m[33m/[m  
+* [33m2d9e19f[m[33m ([m[1;32mmain[m[33m)[m some architecture refactoring
+* [33m96e7194[m login page without transactions
+* [33m83acc10[m update patient_signup.dart
+* [33me0e4c1c[m Update main.dart
+* [33mb911546[m Add patient and start ui screens
+* [33m75da17b[m Initial commit
