@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/colors/colors.dart';
 import '../patient_screens/shared_widgets/custom_widget.dart';
 import '../patient_screens/screens/patient_signup.dart';
-
+import '../nurse_screens/signup.dart';
+import 'login_screen.dart' show LoginScreen;
 enum UserRole { nurse, patient }
 
 class RoleScreen extends StatefulWidget {
@@ -21,7 +22,11 @@ class _RoleScreenState extends State<RoleScreen> {
         MaterialPageRoute(builder: (_) => const PatientSignupScreen()),
       );
     } else if (_selected == UserRole.nurse) {
-      debugPrint('صفحة تسجيل الممرض ');
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const NurseSignupScreen()),
+      );
+
     }
   }
 
@@ -82,7 +87,12 @@ class _RoleScreenState extends State<RoleScreen> {
         ),
         const SizedBox(height: 18),
         TextButton(
-          onPressed: () => debugPrint('تسجيل الدخول'),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const LoginScreen()),
+            );
+          },
           child: const Text(
             'لديك حساب بالفعل؟ تسجيل الدخول',
             style: TextStyle(
@@ -139,7 +149,6 @@ class _RoleScreenState extends State<RoleScreen> {
                             _buildMiddle(),
                             const Spacer(),
                             PrimaryButton(
-                              // 👈 الجديد
                               text: 'متابعة',
                               onPressed: _selected == null ? null : _onContinue,
                             ),
@@ -254,15 +263,15 @@ class _RadioDot extends StatelessWidget {
       ),
       child: selected
           ? Center(
-              child: Container(
-                width: 10,
-                height: 10,
-                decoration: const BoxDecoration(
-                  color: kBlue,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            )
+        child: Container(
+          width: 10,
+          height: 10,
+          decoration: const BoxDecoration(
+            color: kBlue,
+            shape: BoxShape.circle,
+          ),
+        ),
+      )
           : null,
     );
   }
