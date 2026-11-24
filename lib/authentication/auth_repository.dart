@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthRepository {
   AuthRepository({SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client;
+    : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
 
@@ -49,6 +49,16 @@ class AuthRepository {
       );
     } on AuthException catch (e) {
       debugPrint('Login failed: ${e.message}');
+      rethrow;
+    }
+  }
+
+  /// إعادة إرسال كود تأكيد التسجيل
+  Future<void> resendSignupOTP(String email) async {
+    try {
+      await _client.auth.resend(type: OtpType.signup, email: email);
+    } on AuthException catch (e) {
+      debugPrint('Error resending OTP: ${e.message}');
       rethrow;
     }
   }

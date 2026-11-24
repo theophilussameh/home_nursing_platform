@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_nursing_platform/authentication/auth_repository.dart';
 import 'package:home_nursing_platform/features/patient_screens/models/patient_model.dart';
+import 'package:home_nursing_platform/features/starting_screens/otp.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import '../shared_widgets/custom_widget.dart';
 import '../../../core/colors/colors.dart';
@@ -109,11 +110,12 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
       );
 
       if (!mounted) return;
-      // TODO: الانتقال لشاشة OTP وتمرير email و patient:
-      // Navigator.push(context, MaterialPageRoute(
-      //   builder: (_) => OtpScreen(email: email, patient: patient),
-      // ));
-      debugPrint('تم التسجيل: ${patient.id}');
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => OtpScreen(email: email, patient: patient),
+        ),
+      );
     } on AuthException catch (e) {
       _showMessage(_authErrorMessage(e));
     } catch (_) {
