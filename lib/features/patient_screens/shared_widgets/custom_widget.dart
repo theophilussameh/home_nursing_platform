@@ -278,3 +278,83 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
     );
   }
 }
+
+class ActionCard extends StatelessWidget {
+  const ActionCard({
+    super.key,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.icon,
+    this.primary = false,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final bool primary;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final titleColor = primary ? Colors.white : kNavy;
+    final subtitleColor = primary ? const Color(0xCCFFFFFF) : kGrey;
+    final iconColor = primary ? Colors.white : kBlue;
+
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(color: primary ? kBlue : kBorder),
+    );
+
+    return Material(
+      color: primary ? kBlue : Colors.white,
+      shape: shape,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: shape,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          child: Row(
+            children: [
+              if (icon != null) ...[
+                Icon(icon, color: iconColor, size: 26),
+                const SizedBox(width: 14),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: titleColor,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: subtitleColor,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_left,
+                color: primary ? Colors.white : kNavy,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
