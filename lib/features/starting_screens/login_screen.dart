@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'role.dart';
 // ============================================================================
 // 1. MAIN ENTRY POINT & APP ROOT
 // ============================================================================
@@ -185,7 +185,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   Center(
                     child: TextButton(
                       onPressed: () {
-                        // TODO: Navigate to sign up screen
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const RoleScreen(),
+                          ),
+                        );
                       },
                       child: const Text(
                         'ليس لديك حساب؟ إنشاء حساب جديد',

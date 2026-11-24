@@ -1,0 +1,198 @@
+import 'package:flutter/material.dart';
+import '../shared_widgets/custom_widget.dart';
+import '../../../core/colors/colors.dart';
+import '../models/patient_model.dart';
+
+class MainPatientScreen extends StatelessWidget {
+  const MainPatientScreen({super.key, required this.patient});
+
+  final Patient patient;
+
+
+  String get _city => patient.cityAndDistrict.split(RegExp(r'[·\-]')).first.trim();
+
+  // ───────────── ui ─────────────
+
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        const SizedBox(width: 38), // مساحة فاضية عشان العنوان يفضل في النص
+        const Expanded(
+          child: Text(
+            'رِعاية',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: kNavy,
+            ),
+          ),
+        ),
+        GestureDetector(
+          onTap: () {
+            // TODO: صفحة الدعم الفني
+          },
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE3EEFC),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.headset_mic_outlined,
+              color: kBlue,
+              size: 20,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBody() {
+    return SafeArea(
+      bottom: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(),
+                const SizedBox(height: 28),
+                Text(
+                  'أهلًا يا ${patient.fullName}',
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: kNavy,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$_city · رعاية مطمئنة في بيتك',
+                  style: const TextStyle(fontSize: 13, color: kGrey),
+                ),
+                const SizedBox(height: 20),
+                ActionCard(
+                  title: 'طلباتي الحالية',
+                  onTap: () {
+                    // TODO: صفحة طلباتي
+                  },
+                ),
+                const SizedBox(height: 28),
+                const Text(
+                  'تحبي نساعدك إزاي؟',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: kNavy,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ActionCard(
+                  primary: true,
+                  icon: Icons.add,
+                  title: 'اطلب ممرض',
+                  subtitle: 'وصّف احتياجك واستقبل عروض الممرضين',
+                  onTap: () {
+                    // TODO: صفحة اطلب ممرض
+                  },
+                ),
+                const SizedBox(height: 12),
+                ActionCard(
+                  icon: Icons.medical_services_outlined,
+                  title: 'طلب تمريض مستعجل',
+                  subtitle: 'للتواصل مع ممرض بشكل عاجل وقريب من مكانك',
+                  onTap: () {
+                    // TODO: صفحة الطلب المستعجل
+                  },
+                ),
+                const SizedBox(height: 12),
+                ActionCard(
+                  icon: Icons.history,
+                  title: 'ممرضين تعاملت معهم',
+                  subtitle: 'اطلبي رعاية من ممرض تعرفيه',
+                  onTap: () {
+                    // TODO: صفحة الممرضين السابقين
+                  },
+                ),
+                const SizedBox(height: 12),
+                ActionCard(
+                  icon: Icons.headset_mic_outlined,
+                  title: 'الدعم الفني',
+                  subtitle: 'فريق رعاية معاكي في كل خطوة',
+                  onTap: () {
+                    // TODO: صفحة الدعم الفني
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomBar() {
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: kBorder)),
+      ),
+      child: BottomNavigationBar(
+        currentIndex: 0,
+        onTap: (i) {
+          // TODO: التنقل بين التابات لما الصفحات تجهز
+        },
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        selectedItemColor: kBlue,
+        unselectedItemColor: kGrey,
+        selectedLabelStyle: const TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+          fontFamily: 'Cairo',
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 11.5,
+          fontFamily: 'Cairo',
+        ),
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            activeIcon: Icon(Icons.home),
+            label: 'الرئيسية',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.assignment_outlined),
+            activeIcon: Icon(Icons.assignment),
+            label: 'طلباتي',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.chat_bubble_outline),
+            activeIcon: Icon(Icons.chat_bubble),
+            label: 'الرسائل',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person_outline),
+            activeIcon: Icon(Icons.person),
+            label: 'حسابي',
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: _buildBody(),
+      bottomNavigationBar: _buildBottomBar(),
+    );
+  }
+}
