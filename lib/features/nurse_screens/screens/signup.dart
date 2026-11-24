@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 // AppColors and PrimaryButton come from the login file (same folder).
-import '../starting_screens/login_screen.dart';
+import '../../starting_screens/login_screen.dart';
 
 enum Gender { male, female }
 
@@ -159,7 +159,8 @@ class _NurseSignupScreenState extends State<NurseSignupScreen> {
                                           label: 'ذكر',
                                           selected: _gender == Gender.male,
                                           onTap: () => setState(
-                                              () => _gender = Gender.male),
+                                            () => _gender = Gender.male,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
@@ -168,7 +169,8 @@ class _NurseSignupScreenState extends State<NurseSignupScreen> {
                                           label: 'أنثى',
                                           selected: _gender == Gender.female,
                                           onTap: () => setState(
-                                              () => _gender = Gender.female),
+                                            () => _gender = Gender.female,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -185,14 +187,22 @@ class _NurseSignupScreenState extends State<NurseSignupScreen> {
                         DropdownButtonFormField<String>(
                           value: _city,
                           isExpanded: true,
-                          icon: const Icon(Icons.keyboard_arrow_down,
-                              color: AppColors.grey),
-                          decoration: _decoration(hint: 'اختر المدينة والمنطقة'),
+                          icon: const Icon(
+                            Icons.keyboard_arrow_down,
+                            color: AppColors.grey,
+                          ),
+                          decoration: _decoration(
+                            hint: 'اختر المدينة والمنطقة',
+                          ),
                           style: const TextStyle(
-                              fontSize: 13, color: AppColors.navy),
+                            fontSize: 13,
+                            color: AppColors.navy,
+                          ),
                           items: _cities
-                              .map((c) =>
-                                  DropdownMenuItem(value: c, child: Text(c)))
+                              .map(
+                                (c) =>
+                                    DropdownMenuItem(value: c, child: Text(c)),
+                              )
                               .toList(),
                           onChanged: (v) => setState(() => _city = v),
                           validator: (v) =>
@@ -240,8 +250,8 @@ class _NurseSignupScreenState extends State<NurseSignupScreen> {
                           ],
                           validator: (v) =>
                               RegExp(r'^01[0125][0-9]{8}$').hasMatch(v ?? '')
-                                  ? null
-                                  : 'رقم الموبايل غير صحيح',
+                              ? null
+                              : 'رقم الموبايل غير صحيح',
                         ),
                         const SizedBox(height: 16),
 
@@ -252,8 +262,10 @@ class _NurseSignupScreenState extends State<NurseSignupScreen> {
                           hint: 'أضف بريدك الإلكتروني',
                           prefixIcon: Icons.mail_outline,
                           keyboardType: TextInputType.emailAddress,
-                          validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                                  .hasMatch((v ?? '').trim())
+                          validator: (v) =>
+                              RegExp(
+                                r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                              ).hasMatch((v ?? '').trim())
                               ? null
                               : 'البريد الإلكتروني غير صحيح',
                         ),
@@ -268,7 +280,10 @@ class _NurseSignupScreenState extends State<NurseSignupScreen> {
               const Divider(height: 1, color: AppColors.border),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
-                child: PrimaryButton(text: 'تأكيد التسجيل', onPressed: _onSubmit),
+                child: PrimaryButton(
+                  text: 'تأكيد التسجيل',
+                  onPressed: _onSubmit,
+                ),
               ),
             ],
           ),
@@ -295,8 +310,9 @@ InputDecoration _decoration({required String hint, IconData? prefixIcon}) {
   return InputDecoration(
     hintText: hint,
     hintStyle: const TextStyle(fontSize: 13, color: AppColors.grey),
-    prefixIcon:
-        prefixIcon == null ? null : Icon(prefixIcon, size: 20, color: AppColors.grey),
+    prefixIcon: prefixIcon == null
+        ? null
+        : Icon(prefixIcon, size: 20, color: AppColors.grey),
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     enabledBorder: _border(AppColors.border),
     focusedBorder: _border(AppColors.primary),
@@ -316,7 +332,11 @@ class _TopBar extends StatelessWidget {
       children: [
         InkWell(
           onTap: onBack,
-          child: const Icon(Icons.arrow_forward, color: AppColors.navy, size: 24),
+          child: const Icon(
+            Icons.arrow_forward,
+            color: AppColors.navy,
+            size: 24,
+          ),
         ),
         Expanded(
           child: Text(
@@ -336,8 +356,11 @@ class _TopBar extends StatelessWidget {
             color: AppColors.softBlue,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Icon(Icons.headset_mic_outlined,
-              size: 18, color: AppColors.primary),
+          child: const Icon(
+            Icons.headset_mic_outlined,
+            size: 18,
+            color: AppColors.primary,
+          ),
         ),
       ],
     );
@@ -350,16 +373,16 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.navy,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: AppColors.navy,
+      ),
+    ),
+  );
 }
 
 class _InputField extends StatelessWidget {
@@ -461,7 +484,9 @@ class _UploadBox extends StatelessWidget {
           onTap: onPick,
           borderRadius: BorderRadius.circular(14),
           child: CustomPaint(
-            painter: _DashedBorderPainter(color: borderColor.withValues(alpha: 0.6)),
+            painter: _DashedBorderPainter(
+              color: borderColor.withValues(alpha: 0.6),
+            ),
             child: Container(
               height: 56,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -474,8 +499,12 @@ class _UploadBox extends StatelessWidget {
                   if (hasImage) ...[
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.memory(image!.bytes,
-                          width: 36, height: 36, fit: BoxFit.cover),
+                      child: Image.memory(
+                        image!.bytes,
+                        width: 36,
+                        height: 36,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -485,13 +514,18 @@ class _UploadBox extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         textDirection: TextDirection.ltr,
                         style: const TextStyle(
-                            fontSize: 12, color: AppColors.navy),
+                          fontSize: 12,
+                          color: AppColors.navy,
+                        ),
                       ),
                     ),
                     IconButton(
                       onPressed: onRemove,
-                      icon: const Icon(Icons.close,
-                          size: 18, color: AppColors.grey),
+                      icon: const Icon(
+                        Icons.close,
+                        size: 18,
+                        color: AppColors.grey,
+                      ),
                     ),
                   ] else ...[
                     const Expanded(
@@ -504,8 +538,11 @@ class _UploadBox extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Icon(Icons.file_upload_outlined,
-                        size: 22, color: AppColors.primary),
+                    const Icon(
+                      Icons.file_upload_outlined,
+                      size: 22,
+                      color: AppColors.primary,
+                    ),
                   ],
                 ],
               ),
@@ -537,20 +574,16 @@ class _DashedBorderPainter extends CustomPainter {
       ..strokeWidth = 1.2;
 
     final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Offset.zero & size,
-        const Radius.circular(14),
-      ));
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14)),
+      );
 
     const dash = 6.0;
     const gap = 4.0;
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
       while (distance < metric.length) {
-        canvas.drawPath(
-          metric.extractPath(distance, distance + dash),
-          paint,
-        );
+        canvas.drawPath(metric.extractPath(distance, distance + dash), paint);
         distance += dash + gap;
       }
     }

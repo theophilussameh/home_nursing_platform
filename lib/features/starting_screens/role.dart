@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:home_nursing_platform/features/nurse_screens/screens/signup.dart';
 import '../../core/colors/colors.dart';
 import '../patient_screens/shared_widgets/custom_widget.dart';
 import '../patient_screens/screens/patient_signup.dart';
-import '../nurse_screens/signup.dart';
+
 import 'login_screen.dart' show LoginScreen;
+
 enum UserRole { nurse, patient }
 
 class RoleScreen extends StatefulWidget {
@@ -26,7 +28,6 @@ class _RoleScreenState extends State<RoleScreen> {
         context,
         MaterialPageRoute(builder: (_) => const NurseSignupScreen()),
       );
-
     }
   }
 
@@ -263,15 +264,15 @@ class _RadioDot extends StatelessWidget {
       ),
       child: selected
           ? Center(
-        child: Container(
-          width: 10,
-          height: 10,
-          decoration: const BoxDecoration(
-            color: kBlue,
-            shape: BoxShape.circle,
-          ),
-        ),
-      )
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: const BoxDecoration(
+                  color: kBlue,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            )
           : null,
     );
   }
