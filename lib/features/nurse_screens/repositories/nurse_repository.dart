@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:home_nursing_platform/features/nurse_screens/models/nurse_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,26 +9,50 @@ class NurseRepository {
   final SupabaseClient _client;
 
   static const _bucket = 'nurse-documents';
+  static const _allowedExtensions = {'jpg', 'jpeg', 'png', 'webp', 'heic'};
+
+  String _extensionOf(String fileName) {
+    final dot = fileName.lastIndexOf('.');
+    if (dot == -1 || dot == fileName.length - 1) return 'jpg';
+    final ext = fileName.substring(dot + 1).toLowerCase();
+    return _allowedExtensions.contains(ext) ? ext : 'jpg';
+  }
+
+  String _contentTypeFor(String ext) {
+    switch (ext) {
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      case 'heic':
+        return 'image/heic';
+      default:
+        return 'image/jpeg';
+    }
+  }
 
   /// يرفع مستند ويرجّع Signed URL صالح لمدة سنة.
+  /// [baseName] اسم ثابت وآمن للملف (مثلاً national_id)، والامتداد بيتاخد من الملف الأصلي.
   Future<String> uploadNurseDocument({
     required String userId,
-    required File file,
-    required String fileName,
+    required String baseName,
+    required DocumentFile file,
   }) async {
-    // مسار معزول لكل ممرض: {userId}/{timestamp}_{fileName}
+    final ext = _extensionOf(file.name);
+
+    // مسار معزول لكل ممرض: {userId}/{timestamp}_{baseName}.{ext}
     final destinationPath =
-        '$userId/${DateTime.now().millisecondsSinceEpoch}_$fileName';
+        '$userId/${DateTime.now().millisecondsSinceEpoch}_$baseName.$ext';
 
     try {
       await _client.storage
           .from(_bucket)
-          .upload(
+          .uploadBinary(
             destinationPath,
-            file,
-            fileOptions: const FileOptions(
-              contentType: 'image/jpeg',
-              upsert: true,
+            file.bytes,
+            fileOptions: FileOptions(
+              contentType: _contentTypeFor(ext),
+              upsert: false, // المسار فيه timestamp فمفيش داعي للـ overwrite
             ),
           );
 
@@ -38,27 +60,27 @@ class NurseRepository {
           .from(_bucket)
           .createSignedUrl(destinationPath, 60 * 60 * 24 * 365);
     } on StorageException catch (e) {
-      throw Exception('Failed to upload document ($fileName): ${e.message}');
+      throw Exception('Failed to upload document ($baseName): ${e.message}');
     }
   }
 
   /// يرفع المستندين ثم يسجل بيانات الممرض بحالة pending.
   Future<Nurse> registerNurseProfile({
     required Nurse nurse,
-    required File nationalIdFile,
-    required File syndicateCardFile,
+    required DocumentFile nationalId,
+    required DocumentFile syndicateCard,
   }) async {
     debugPrint('Uploading documents for nurse: ${nurse.fullName}...');
 
     final nationalIdUrl = await uploadNurseDocument(
       userId: nurse.id,
-      file: nationalIdFile,
-      fileName: 'national_id.jpg',
+      baseName: 'national_id',
+      file: nationalId,
     );
     final syndicateCardUrl = await uploadNurseDocument(
       userId: nurse.id,
-      file: syndicateCardFile,
-      fileName: 'syndicate_card.jpg',
+      baseName: 'syndicate_card',
+      file: syndicateCard,
     );
 
     final nurseWithUrls = nurse.copyWith(

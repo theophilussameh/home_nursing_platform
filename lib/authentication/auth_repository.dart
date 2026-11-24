@@ -53,7 +53,7 @@ class AuthRepository {
     }
   }
 
-  /// إعادة إرسال كود تأكيد التسجيل
+  /// 4. إعادة إرسال كود تأكيد التسجيل
   Future<void> resendSignupOTP(String email) async {
     try {
       await _client.auth.resend(type: OtpType.signup, email: email);
