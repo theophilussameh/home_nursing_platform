@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_nursing_platform/authentication/auth_repository.dart';
 import 'package:home_nursing_platform/features/patient_screens/models/patient_model.dart';
+import 'package:home_nursing_platform/features/patient_screens/repositories/patient_repository.dart';
 import 'package:home_nursing_platform/features/starting_screens/otp.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import '../shared_widgets/custom_widget.dart';
 import '../../../core/colors/colors.dart';
+// عدّل المسارات دي حسب مكان الملفات عندك
 
 class PatientSignupScreen extends StatefulWidget {
   const PatientSignupScreen({super.key});
@@ -16,6 +18,7 @@ class PatientSignupScreen extends StatefulWidget {
 
 class _PatientSignupScreenState extends State<PatientSignupScreen> {
   final _authRepo = AuthRepository();
+  final _patientRepo = PatientRepository();
   final _formKey = GlobalKey<FormState>();
   final _cityController = TextEditingController();
   final _nameController = TextEditingController();
@@ -113,7 +116,14 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => OtpScreen(email: email, patient: patient),
+          builder: (_) => OtpScreen(
+            email: email,
+            // بيتنفذ بعد نجاح التحقق من الكود
+            onVerified: () => _patientRepo.registerPatientProfile(patient),
+            onDone: () {
+              // TODO: الانتقال للصفحة الرئيسية للمريض
+            },
+          ),
         ),
       );
     } on AuthException catch (e) {

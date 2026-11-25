@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_nursing_platform/authentication/auth_repository.dart';
-import 'package:home_nursing_platform/features/patient_screens/models/patient_model.dart';
-import 'package:home_nursing_platform/features/patient_screens/repositories/patient_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, PostgrestException;
-import '../patient_screens/screens/main_patient.dart';
+
 
 // عدّل المسارات دي حسب مكان الملف عندك
 import '../../core/colors/colors.dart';
@@ -18,10 +16,20 @@ const _kSoftBlue = Color(0xFFEAF2FE);
 
 /// features/auth/presentation/otp_screen.dart
 class OtpScreen extends StatefulWidget {
-  const OtpScreen({super.key, required this.email, required this.patient});
+  const OtpScreen({
+    super.key,
+    required this.email,
+    required this.onVerified,
+    this.onDone,
+  });
 
   final String email;
-  final Patient patient;
+
+  /// بتتنفذ بعد نجاح التحقق من الرمز (حفظ البروفايل / رفع المستندات)
+  final Future<void> Function() onVerified;
+
+  /// الانتقال بعد النجاح
+  final VoidCallback? onDone;
 
   @override
   State<OtpScreen> createState() => _OtpScreenState();
@@ -32,7 +40,6 @@ class _OtpScreenState extends State<OtpScreen> {
   static const int _resendSeconds = 45;
 
   final _authRepo = AuthRepository();
-  final _patientRepo = PatientRepository();
 
   final List<TextEditingController> _controllers = List.generate(
     _otpLength,
@@ -143,15 +150,11 @@ class _OtpScreenState extends State<OtpScreen> {
         _verified = true;
       }
 
-      final saved = await _patientRepo.registerPatientProfile(widget.patient);
+      await widget.onVerified();
 
       if (!mounted) return;
       _showMessage('تم إنشاء حسابك بنجاح');
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => MainPatientScreen(patient: saved)),
-            (route) => false,
-      );
+      widget.onDone?.call();
     } on AuthException catch (e) {
       _showMessage(_authErrorMessage(e));
       _clearCode();

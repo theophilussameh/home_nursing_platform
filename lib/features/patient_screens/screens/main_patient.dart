@@ -10,8 +10,8 @@ class MainPatientScreen extends StatelessWidget {
 
   final Patient patient;
 
-
-  String get _city => patient.cityAndDistrict.split(RegExp(r'[·\-]')).first.trim();
+  String get _city =>
+      patient.cityAndDistrict.split(RegExp(r'[·\-]')).first.trim();
 
   // ───────────── ui ─────────────
 
