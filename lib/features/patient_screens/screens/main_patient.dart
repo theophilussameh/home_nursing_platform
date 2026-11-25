@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../shared_widgets/custom_widget.dart';
 import '../../../core/colors/colors.dart';
 import '../models/patient_model.dart';
-
+import '../../request_screens/screens/make_post.dart';
+import '../../request_screens/screens/requests.dart';
+import '../shared_widgets/patient_bottom_bar.dart';
 class MainPatientScreen extends StatelessWidget {
   const MainPatientScreen({super.key, required this.patient});
 
@@ -50,7 +52,7 @@ class MainPatientScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
     return SafeArea(
       bottom: false,
       child: Center(
@@ -80,12 +82,15 @@ class MainPatientScreen extends StatelessWidget {
                 ActionCard(
                   title: 'طلباتي الحالية',
                   onTap: () {
-                    // TODO: صفحة طلباتي
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => RequestsScreen(patient: patient)),
+                    );
                   },
                 ),
                 const SizedBox(height: 28),
                 const Text(
-                  'تحبي نساعدك إزاي؟',
+                  'تحب نساعدك إزاي؟',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -94,12 +99,14 @@ class MainPatientScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 ActionCard(
-                  primary: true,
                   icon: Icons.add,
                   title: 'اطلب ممرض',
                   subtitle: 'وصّف احتياجك واستقبل عروض الممرضين',
                   onTap: () {
-                    // TODO: صفحة اطلب ممرض
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => MakePostScreen(patient: patient)),
+                    );
                   },
                 ),
                 const SizedBox(height: 12),
@@ -191,8 +198,8 @@ class MainPatientScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: _buildBody(),
-      bottomNavigationBar: _buildBottomBar(),
+      body: _buildBody(context),
+      bottomNavigationBar: PatientBottomBar(currentIndex: 0, patient: patient),
     );
   }
 }

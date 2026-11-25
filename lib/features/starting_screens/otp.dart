@@ -7,6 +7,7 @@ import 'package:home_nursing_platform/features/patient_screens/models/patient_mo
 import 'package:home_nursing_platform/features/patient_screens/repositories/patient_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, PostgrestException;
+import '../patient_screens/screens/main_patient.dart';
 
 // عدّل المسارات دي حسب مكان الملف عندك
 import '../../core/colors/colors.dart';
@@ -142,11 +143,15 @@ class _OtpScreenState extends State<OtpScreen> {
         _verified = true;
       }
 
-      await _patientRepo.registerPatientProfile(widget.patient);
+      final saved = await _patientRepo.registerPatientProfile(widget.patient);
 
       if (!mounted) return;
       _showMessage('تم إنشاء حسابك بنجاح');
-      // TODO: الانتقال للصفحة الرئيسية للمريض
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => MainPatientScreen(patient: saved)),
+            (route) => false,
+      );
     } on AuthException catch (e) {
       _showMessage(_authErrorMessage(e));
       _clearCode();

@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'role.dart';
+import '../../authentication/auth_repository.dart';
+import '../patient_screens/repositories/patient_repository.dart';
+import '../patient_screens/screens/main_patient.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, PostgrestException;
 // ============================================================================
 // 1. MAIN ENTRY POINT & APP ROOT
 // ============================================================================
@@ -64,7 +69,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController =
       TextEditingController(); // Controller for password input
   bool _obscure = true; // Password visibility toggle state
-
+  final _authRepo = AuthRepository();
+  final _patientRepo = PatientRepository();
+  bool _isLoading = false;
   @override
   void dispose() {
     // Clean up controllers to avoid memory leaks
@@ -74,10 +81,44 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // --- Actions ---
-  void _onLogin() {
-    if (_formKey.currentState!.validate()) {
-      // TODO: Trigger login action via state management (Cubit / Bloc / Provider)
+  Future<void> _onLogin() async {
+    if (!_formKey.currentState!.validate() || _isLoading) return;
+    _isLoading = true;
+
+    try {
+      final res = await _authRepo.loginWithPassword(
+        _userController.text.trim(),
+        _passwordController.text,
+      );
+
+      final user = res.user;
+      if (user == null) {
+        _showMessage('تعذر تسجيل الدخول');
+        return;
+      }
+
+      final patient = await _patientRepo.getPatientProfile(user.id);
+
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => MainPatientScreen(patient: patient)),
+            (route) => false,
+      );
+    } on AuthException {
+      _showMessage('الإيميل أو كلمة المرور غير صحيحة');
+    } on PostgrestException {
+      _showMessage('مش لاقيين بيانات المريض لهذا الحساب');
+    } catch (_) {
+      _showMessage('حدث خطأ، حاول مجدداً');
+    } finally {
+      _isLoading = false;
     }
+  }
+
+  void _showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   @override
