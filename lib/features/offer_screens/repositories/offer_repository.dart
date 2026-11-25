@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:home_nursing_platform/features/offer_screens/exceptions/business_exception.dart';
 import 'package:home_nursing_platform/features/offer_screens/models/offer_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -8,7 +9,7 @@ class OfferRepository {
 
   final SupabaseClient _client;
 
-  /// 1. تقديم عرض جديد من ممرض على طلب مفتوح
+  /// 1. تقديم عرض جديد من ممرض على طلب مفتوح.
   Future<Offer> createOffer({
     required String requestId,
     required String nurseId,
@@ -16,7 +17,7 @@ class OfferRepository {
     required DateTime arrivalTime,
   }) async {
     if (requestId.isEmpty || nurseId.isEmpty || price <= 0) {
-      throw Exception(
+      throw const BusinessException(
         'جميع بيانات العرض (الطلب، الممرض، السعر، وموعد الوصول) مطلوبة.',
       );
     }
@@ -36,35 +37,43 @@ class OfferRepository {
       return Offer.fromJson(data);
     } on PostgrestException catch (e) {
       debugPrint('Error creating offer: ${e.message}');
-      rethrow;
+      throw mapPostgrestError(e);
     }
   }
 
-  /// 2. جلب كل العروض المقدمة لطلب معين مع بيانات الممرضين
+  /// 2. جلب كل العروض المقدمة لطلب معين مع بيانات الممرضين (للمريض صاحب الطلب).
   Future<List<Offer>> getOffersForRequest(String requestId) async {
     try {
-      final data = await _client
-          .from('offers')
-          .select('''
-            id,
-            price,
-            arrival_time,
-            status,
-            created_at,
-            nurses (
-              id,
-              full_name,
-              phone_number,
-              city,
-              district
-            )
-          ''')
-          .eq('request_id', requestId)
-          .order('created_at', ascending: false);
-      return data.map(Offer.fromJson).toList();
+      final data =
+          await _client.rpc(
+                'get_offers_for_request',
+                params: {'p_request_id': requestId},
+              )
+              as List<dynamic>;
+      return data
+          .map((e) => Offer.fromJson(e as Map<String, dynamic>))
+          .toList();
     } on PostgrestException catch (e) {
       debugPrint('Error fetching offers for request: ${e.message}');
-      rethrow;
+      throw mapPostgrestError(e);
+    }
+  }
+
+  /// 3. قبول عرض من المريض: العرض بيبقى accepted، والطلب in_progress،
+  /// وبيتولد كود الوصول. باقي العروض بتفضل pending لحد الوصول.
+  Future<AcceptOfferResult> acceptOffer(String offerId) async {
+    if (offerId.isEmpty) {
+      throw const BusinessException('رقم العرض مطلوب لقبول العرض.');
+    }
+
+    try {
+      final data =
+          await _client.rpc('accept_offer', params: {'p_offer_id': offerId})
+              as Map<String, dynamic>;
+      return AcceptOfferResult.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error accepting offer: ${e.message}');
+      throw mapPostgrestError(e);
     }
   }
 }

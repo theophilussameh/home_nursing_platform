@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:home_nursing_platform/features/offer_screens/exceptions/business_exception.dart';
 import 'package:home_nursing_platform/features/request_screens/models/request_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -8,7 +9,7 @@ class RequestRepository {
 
   final SupabaseClient _client;
 
-  /// إنشاء طلب خدمة جديد للمريض.
+  /// 1. إنشاء طلب خدمة تمريضية جديد من المريض.
   Future<PatientRequest> createPatientRequest({
     required String patientId,
     required String title,
@@ -16,7 +17,7 @@ class RequestRepository {
     required String cityAndDistrict,
   }) async {
     if (patientId.isEmpty || title.isEmpty || cityAndDistrict.isEmpty) {
-      throw Exception(
+      throw const BusinessException(
         'بيانات الطلب الأساسية (المريض، العنوان، والمنطقة) مطلوبة.',
       );
     }
@@ -27,9 +28,7 @@ class RequestRepository {
           .insert({
             'patient_id': patientId,
             'title': title,
-            'description': (description == null || description.isEmpty)
-                ? null
-                : description,
+            'description': description ?? '',
             'city_and_district': cityAndDistrict,
             'status': 'open',
           })
@@ -37,8 +36,8 @@ class RequestRepository {
           .single();
       return PatientRequest.fromJson(data);
     } on PostgrestException catch (e) {
-      debugPrint('Error creating request: ${e.message}');
-      rethrow;
+      debugPrint('Error creating patient request: ${e.message}');
+      throw mapPostgrestError(e);
     }
   }
 
@@ -53,7 +52,104 @@ class RequestRepository {
       return data.map(PatientRequest.fromJson).toList();
     } on PostgrestException catch (e) {
       debugPrint('Error fetching patient requests: ${e.message}');
-      rethrow;
+      throw mapPostgrestError(e);
+    }
+  }
+
+  /// كود الوصول (4 أرقام) اللي المريض بيقوله للممرض.
+  /// بيرجّع null لو الطلب لسه مفيهوش عرض مقبول.
+  Future<String?> getArrivalCode(String requestId) async {
+    try {
+      final code = await _client.rpc(
+        'get_arrival_code',
+        params: {'p_request_id': requestId},
+      );
+      return code as String?;
+    } on PostgrestException catch (e) {
+      debugPrint('Error fetching arrival code: ${e.message}');
+      throw mapPostgrestError(e);
+    }
+  }
+
+  /// 2. تأكيد وصول الممرض بكود الـ 4 أرقام (بيتنادى من حساب الممرض).
+  /// رقم الممرض بيتاخد من الجلسة على السيرفر، مش من التطبيق.
+  Future<PatientRequest> markNurseArrived({
+    required String requestId,
+    required String enteredCode,
+  }) async {
+    final code = enteredCode.trim();
+    if (requestId.isEmpty || !RegExp(r'^\d{4}$').hasMatch(code)) {
+      throw const BusinessException(
+        'رقم الطلب وكود التأكيد (4 أرقام) مطلوبين.',
+      );
+    }
+
+    try {
+      final data =
+          await _client.rpc(
+                'mark_nurse_arrived',
+                params: {'p_request_id': requestId, 'p_code': code},
+              )
+              as Map<String, dynamic>;
+
+      switch (data['result']) {
+        case 'arrived':
+          return PatientRequest.fromJson(
+            data['request'] as Map<String, dynamic>,
+          );
+        case 'locked':
+          throw const BusinessException(
+            'تم تجاوز عدد المحاولات المسموح بها، تواصل مع الدعم الفني.',
+          );
+        default:
+          throw const BusinessException(
+            'كود التأكيد غير صحيح! تأكد من الرقم من المريض.',
+          );
+      }
+    } on PostgrestException catch (e) {
+      debugPrint('Error marking nurse arrived: ${e.message}');
+      throw mapPostgrestError(e);
+    }
+  }
+
+  /// 3. إلغاء الطلب من طرف المريض (ممنوع بعد وصول الممرض).
+  /// العروض المعلقة بتتحول لـ rejected تلقائيًا.
+  Future<PatientRequest> cancelRequest(String requestId) async {
+    if (requestId.isEmpty) {
+      throw const BusinessException('رقم الطلب مطلوب لإلغاء الطلب.');
+    }
+
+    try {
+      final data =
+          await _client.rpc(
+                'cancel_request',
+                params: {'p_request_id': requestId},
+              )
+              as Map<String, dynamic>;
+      return PatientRequest.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error cancelling request: ${e.message}');
+      throw mapPostgrestError(e);
+    }
+  }
+
+  /// 4. إنهاء الطلب بعد انتهاء الزيارة.
+  Future<PatientRequest> completeRequest(String requestId) async {
+    if (requestId.isEmpty) {
+      throw const BusinessException('رقم الطلب مطلوب لإكمال الطلب.');
+    }
+
+    try {
+      final data =
+          await _client.rpc(
+                'complete_request',
+                params: {'p_request_id': requestId},
+              )
+              as Map<String, dynamic>;
+      return PatientRequest.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error completing request: ${e.message}');
+      throw mapPostgrestError(e);
     }
   }
 }
