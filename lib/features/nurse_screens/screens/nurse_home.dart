@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
 import 'package:home_nursing_platform/features/patient_screens/shared_widgets/custom_widget.dart';
 import 'package:home_nursing_platform/features/nurse_screens/models/nurse_model.dart';
+import 'package:home_nursing_platform/features/nurse_screens/screens/browse_request.dart';
+import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
+import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
 
 /// الصفحة الرئيسية للممرض.
 /// البيانات من موديل [Nurse] (full_name, gender, city, status).
@@ -34,8 +37,6 @@ class NurseHomeScreen extends StatefulWidget {
 }
 
 class _NurseHomeScreenState extends State<NurseHomeScreen> {
-  int _tab = 0;
-
   static const _font = 'Cairo';
 
   bool get _isVerified => widget.nurse.status == 'approved';
@@ -45,16 +46,11 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
       ? 'ممرضة مرخّصة'
       : 'ممرض مرخّص';
 
-  /// 1250 -> ١٬٢٥٠
-  String _arabicNumber(num value) {
-    const digits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-    final s = value.round().toString();
-    final buf = StringBuffer();
-    for (var i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write('٬');
-      buf.write(digits[int.parse(s[i])]);
-    }
-    return buf.toString();
+  void _openBrowseRequests() {
+    if (widget.onBrowseRequests != null) return widget.onBrowseRequests!();
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const NurseBrowseRequestsScreen()),
+    );
   }
 
   @override
@@ -92,7 +88,7 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
                         icon: Icons.assignment_outlined,
                         title: 'تصفح الطلبات',
                         subtitle: 'طلبات جديدة من مرضى قريبين منك',
-                        onTap: widget.onBrowseRequests,
+                        onTap: _openBrowseRequests,
                       ),
                       const SizedBox(height: 12),
                       _ActionCard(
@@ -119,7 +115,12 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
                   ),
                 ),
               ),
-              _buildBottomNav(),
+              NurseBottomNav(
+                currentIndex: 0,
+                onTap: (i) {
+                  if (i == 1) _openBrowseRequests();
+                },
+              ),
             ],
           ),
         ),
@@ -268,7 +269,7 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            '${_arabicNumber(widget.availableEarnings)} ج.م',
+            '${arabicNumber(widget.availableEarnings)} ج.م',
             style: const TextStyle(
               fontFamily: _font,
               fontWeight: FontWeight.w800,
@@ -297,55 +298,6 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  // ───────────────────────── Bottom nav ─────────────────────────
-  Widget _buildBottomNav() {
-    const items = [
-      (Icons.home_outlined, Icons.home_rounded, 'الرئيسية'),
-      (Icons.assignment_outlined, Icons.assignment, 'الطلبات'),
-      (Icons.chat_bubble_outline, Icons.chat_bubble, 'الرسائل'),
-      (Icons.person_outline, Icons.person, 'حسابي'),
-    ];
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: kBorder)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: List.generate(items.length, (i) {
-          final selected = _tab == i;
-          final color = selected ? kBlue : kGrey;
-          return Expanded(
-            child: InkWell(
-              onTap: () => setState(() => _tab = i),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    selected ? items[i].$2 : items[i].$1,
-                    color: color,
-                    size: 24,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    items[i].$3,
-                    style: TextStyle(
-                      fontFamily: _font,
-                      fontSize: 11,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                      color: color,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
       ),
     );
   }
