@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
-import 'package:home_nursing_platform/features/patient_screens/shared_widgets/custom_widget.dart';
 import 'package:home_nursing_platform/features/nurse_screens/models/nurse_model.dart';
 
 /// الصفحة الرئيسية للممرض.
