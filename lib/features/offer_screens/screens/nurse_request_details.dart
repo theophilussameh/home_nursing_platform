@@ -2,12 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
+import 'package:home_nursing_platform/features/offer_screens/exceptions/business_exception.dart';
+import 'package:home_nursing_platform/features/offer_screens/models/offer_model.dart';
+import 'package:home_nursing_platform/features/offer_screens/repositories/offer_repository.dart';
+import 'package:home_nursing_platform/features/request_screens/models/request_model.dart';
 
-/// تفاصيل طلب المريض + نموذج تقديم عرض الممرض.
+/// تفاصيل طلب المريض + نموذج تقديم عرض الممرض (أو عرض عرضه الحالي مع إلغاءه).
 class NurseRequestDetailsScreen extends StatefulWidget {
-  const NurseRequestDetailsScreen({super.key, required this.request});
+  const NurseRequestDetailsScreen({
+    super.key,
+    required this.request,
+    required this.nurseId,
+  });
 
   final PatientRequest request;
+
+  /// رقم الممرض الحالي (لازم يساوي auth.uid()).
+  final String nurseId;
 
   @override
   State<NurseRequestDetailsScreen> createState() =>
@@ -16,18 +27,32 @@ class NurseRequestDetailsScreen extends StatefulWidget {
 
 class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
   static const _font = 'Cairo';
+  static const _arrivalOptions = [15, 30, 45, 60, 90, 120];
 
+  final _repo = OfferRepository();
+
+  /// السعر المقترح من المريض بيتحط كقيمة مبدئية (لو موجود).
   late final TextEditingController _priceCtrl = TextEditingController(
-    text: widget.request.price == null
+    text: widget.request.suggestedPrice == null
         ? ''
-        : toArabicDigits(widget.request.price!.round().toString()),
+        : toArabicDigits(widget.request.suggestedPrice!.round().toString()),
   );
 
-  /// الوقت اللي الممرض هيعرضه (مبدئيًا وقت الطلب).
-  late DateTime _offeredTime = widget.request.scheduledAt;
+  /// مدة الوصول اللي الممرض هيعرضها بالدقائق.
+  int _arrivalMinutes = 30;
+
+  /// عرض الممرض الحالي على الطلب ده (pending/accepted) لو موجود.
+  Offer? _myOffer;
+  bool _loadingOffer = true;
 
   String? _priceError;
   bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMyOffer();
+  }
 
   @override
   void dispose() {
@@ -35,30 +60,31 @@ class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
     super.dispose();
   }
 
-  Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_offeredTime),
-    );
-    if (picked == null) return;
-    setState(() {
-      _offeredTime = DateTime(
-        _offeredTime.year,
-        _offeredTime.month,
-        _offeredTime.day,
-        picked.hour,
-        picked.minute,
+  Future<void> _loadMyOffer() async {
+    try {
+      final o = await _repo.getMyOfferForRequest(
+        requestId: widget.request.id,
+        nurseId: widget.nurseId,
       );
-    });
+      if (!mounted) return;
+      setState(() {
+        _myOffer = o;
+        _loadingOffer = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingOffer = false);
+    }
   }
 
-  /// TODO: مكان الربط بالداتا بيز.
-  /// ابعت العرض (request.id, price, offeredTime) واحفظه هنا.
-  Future<void> _submitOffer({
-    required PatientRequest request,
-    required int price,
-    required DateTime offeredTime,
-  }) async {}
+  void _toast(String msg) => ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(msg, style: const TextStyle(fontFamily: _font)),
+    ),
+  );
+
+  String _errorText(Object e) =>
+      e is BusinessException ? e.message : 'حصلت مشكلة، حاول تاني';
 
   Future<void> _onSubmit() async {
     final price = int.tryParse(fromArabicDigits(_priceCtrl.text.trim()));
@@ -72,32 +98,64 @@ class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
     });
 
     try {
-      await _submitOffer(
-        request: widget.request,
+      await _repo.createOffer(
+        requestId: widget.request.id,
+        nurseId: widget.nurseId,
         price: price,
-        offeredTime: _offeredTime,
+        arrivalMinutes: _arrivalMinutes,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'تم إرسال عرضك للمريض',
-            style: TextStyle(fontFamily: _font),
-          ),
-        ),
-      );
+      _toast('تم إرسال عرضك للمريض');
       Navigator.of(context).pop();
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+      _toast(_errorText(e));
+    }
+  }
+
+  Future<void> _onCancelOffer() async {
+    final offer = _myOffer!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('إلغاء العرض', style: TextStyle(fontFamily: _font)),
           content: Text(
-            'حصلت مشكلة، حاول تاني',
-            style: TextStyle(fontFamily: _font),
+            offer.isAccepted
+                ? 'المريض قبل عرضك. لو لغيت، الطلب هيرجع متاح لباقي الممرضين.'
+                : 'متأكد إنك عايز تلغي عرضك؟',
+            style: const TextStyle(fontFamily: _font),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('رجوع', style: TextStyle(fontFamily: _font)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text(
+                'إلغاء العرض',
+                style: TextStyle(fontFamily: _font, color: Colors.redAccent),
+              ),
+            ),
+          ],
         ),
-      );
+      ),
+    );
+    if (ok != true) return;
+
+    setState(() => _submitting = true);
+    try {
+      await _repo.cancelOfferByNurse(offer.id);
+      if (!mounted) return;
+      _toast('تم إلغاء العرض');
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      _toast(_errorText(e));
     }
   }
 
@@ -122,12 +180,12 @@ class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
                       _buildTopBar(),
                       const SizedBox(height: 16),
                       _buildSummaryCard(r),
-                      if (r.notes != null && r.notes!.isNotEmpty) ...[
+                      if (r.description.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         const _SectionTitle('المطلوب في الزيارة'),
                         const SizedBox(height: 6),
                         Text(
-                          r.notes!,
+                          r.description,
                           style: const TextStyle(
                             fontFamily: _font,
                             fontSize: 13,
@@ -139,25 +197,33 @@ class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
                       const SizedBox(height: 14),
                       _buildPrivacyNote(),
                       const SizedBox(height: 20),
-                      const _SectionTitle('قدّم عرضك', size: 18),
-                      const SizedBox(height: 14),
-                      _fieldLabel('سعر الزيارة'),
-                      const SizedBox(height: 8),
-                      _buildPriceField(),
-                      const SizedBox(height: 16),
-                      _fieldLabel('الوقت المتاح لك'),
-                      const SizedBox(height: 8),
-                      _buildTimeField(r),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'السعر يشمل أدوات الغيار والانتقال. هنبلغك لما المريض يقبل العرض.',
-                        style: TextStyle(
-                          fontFamily: _font,
-                          fontSize: 11,
-                          height: 1.6,
-                          color: kGrey,
+                      if (_loadingOffer)
+                        const Center(
+                          child: CircularProgressIndicator(color: kBlue),
+                        )
+                      else if (_myOffer != null)
+                        _buildMyOfferCard(_myOffer!)
+                      else ...[
+                        const _SectionTitle('قدّم عرضك', size: 18),
+                        const SizedBox(height: 14),
+                        _fieldLabel('سعر الزيارة'),
+                        const SizedBox(height: 8),
+                        _buildPriceField(),
+                        const SizedBox(height: 16),
+                        _fieldLabel('هتوصل في خلال قد إيه؟'),
+                        const SizedBox(height: 8),
+                        _buildArrivalField(),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'السعر يشمل أدوات الغيار والانتقال. هنبلغك لما المريض يقبل العرض.',
+                          style: TextStyle(
+                            fontFamily: _font,
+                            fontSize: 11,
+                            height: 1.6,
+                            color: kGrey,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -216,10 +282,8 @@ class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
 
   // ───────────────────────── Summary card ─────────────────────────
   Widget _buildSummaryCard(PatientRequest r) {
-    final subtitle = [
-      if (r.patientName != null) r.patientName!,
-      if (r.careType != null) r.careType!,
-    ].join(' · ');
+    final scheduledAt = r.scheduledAt;
+    final price = r.suggestedPrice;
 
     return Container(
       width: double.infinity,
@@ -249,7 +313,7 @@ class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            r.serviceType,
+            r.title,
             style: const TextStyle(
               fontFamily: _font,
               fontWeight: FontWeight.w800,
@@ -257,32 +321,20 @@ class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
               color: kNavy,
             ),
           ),
-          if (subtitle.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                fontFamily: _font,
-                fontSize: 12,
-                color: kGrey,
-              ),
-            ),
-          ],
           const SizedBox(height: 8),
-          _InfoRow(
-            icon: Icons.location_on_outlined,
-            text: '${r.city} • ${r.district}',
-          ),
+          _InfoRow(icon: Icons.location_on_outlined, text: r.cityAndDistrict),
           const SizedBox(height: 6),
           _InfoRow(
             icon: Icons.access_time,
-            text: formatScheduleLong(r.scheduledAt, r.scheduledEndAt),
+            text: scheduledAt == null
+                ? 'الموعد غير محدد'
+                : formatScheduleLong(scheduledAt, null),
           ),
           const SizedBox(height: 10),
           Text(
-            r.isNegotiable
+            price == null
                 ? 'الميزانية: قابلة للتفاوض'
-                : 'الميزانية المقترحة: ${arabicNumber(r.price!)} ج.م',
+                : 'الميزانية المقترحة: ${arabicNumber(price)} ج.م',
             style: const TextStyle(
               fontFamily: _font,
               fontWeight: FontWeight.w800,
@@ -408,36 +460,71 @@ class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
     );
   }
 
-  Widget _buildTimeField(PatientRequest r) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: _pickTime,
-      child: Container(
-        height: 52,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: _fieldDecoration(),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                formatSchedule(_offeredTime, null),
-                style: const TextStyle(
-                  fontFamily: _font,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: kNavy,
-                ),
+  /// اختيار مدة الوصول بالدقائق.
+  Widget _buildArrivalField() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final m in _arrivalOptions)
+          ChoiceChip(
+            label: Text(
+              '${toArabicDigits(m.toString())} دقيقة',
+              style: TextStyle(
+                fontFamily: _font,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: _arrivalMinutes == m ? Colors.white : kNavy,
               ),
             ),
-            const Icon(Icons.access_time, color: kGrey, size: 20),
-          ],
-        ),
+            selected: _arrivalMinutes == m,
+            selectedColor: kBlue,
+            backgroundColor: kSelectedBg,
+            showCheckmark: false,
+            onSelected: (_) => setState(() => _arrivalMinutes = m),
+          ),
+      ],
+    );
+  }
+
+  /// كارت عرض الممرض الحالي (بدل الفورم لو قدّم عرض قبل كده).
+  Widget _buildMyOfferCard(Offer o) {
+    final status = o.isAccepted
+        ? 'المريض قبل عرضك ✅'
+        : 'عرضك في انتظار رد المريض';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: kSelectedBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: kBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionTitle(status, size: 15),
+          const SizedBox(height: 8),
+          _InfoRow(
+            icon: Icons.payments_outlined,
+            text: '${arabicNumber(o.price)} ج.م',
+          ),
+          const SizedBox(height: 6),
+          _InfoRow(
+            icon: Icons.access_time,
+            text:
+                'الوصول خلال ${toArabicDigits(o.arrivalMinutes.toString())} دقيقة',
+          ),
+        ],
       ),
     );
   }
 
   // ───────────────────────── Submit ─────────────────────────
   Widget _buildSubmitBar() {
+    final hasOffer = _myOffer != null;
+    final color = hasOffer ? Colors.redAccent : kBlue;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       decoration: const BoxDecoration(
@@ -448,10 +535,12 @@ class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
         width: double.infinity,
         height: 52,
         child: ElevatedButton(
-          onPressed: _submitting ? null : _onSubmit,
+          onPressed: (_submitting || _loadingOffer)
+              ? null
+              : (hasOffer ? _onCancelOffer : _onSubmit),
           style: ElevatedButton.styleFrom(
-            backgroundColor: kBlue,
-            disabledBackgroundColor: kBlue.withValues(alpha: 0.5),
+            backgroundColor: color,
+            disabledBackgroundColor: color.withValues(alpha: 0.5),
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -466,9 +555,9 @@ class _NurseRequestDetailsScreenState extends State<NurseRequestDetailsScreen> {
                     color: Colors.white,
                   ),
                 )
-              : const Text(
-                  'إرسال العرض',
-                  style: TextStyle(
+              : Text(
+                  hasOffer ? 'إلغاء العرض' : 'إرسال العرض',
+                  style: const TextStyle(
                     fontFamily: _font,
                     fontWeight: FontWeight.w800,
                     fontSize: 15,

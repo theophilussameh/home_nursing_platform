@@ -47,7 +47,7 @@ class Offer {
     this.requestId,
     this.nurseId,
     required this.price,
-    required this.arrivalTime,
+    required this.arrivalMinutes,
     required this.status,
     required this.createdAt,
     this.nurse,
@@ -55,12 +55,14 @@ class Offer {
 
   final String id;
 
-  /// موجودين في نتيجة createOffer / acceptOffer بس
+  /// موجودين في نتيجة createOffer / acceptOffer / cancel / reject بس
   final String? requestId;
   final String? nurseId;
 
   final double price;
-  final DateTime arrivalTime;
+
+  /// مدة الوصول بالدقائق (زي ما هي في الداتابيز، عمود arrival_time من نوع integer)
+  final int arrivalMinutes;
   final OfferStatus status;
   final DateTime createdAt;
 
@@ -69,15 +71,16 @@ class Offer {
 
   bool get isPending => status == OfferStatus.pending;
   bool get isAccepted => status == OfferStatus.accepted;
+  bool get isRejected => status == OfferStatus.rejected;
 
   factory Offer.fromJson(Map<String, dynamic> json) {
     final nurseJson = json['nurses'] as Map<String, dynamic>?;
     return Offer(
       id: json['id'].toString(),
       requestId: json['request_id']?.toString(),
-      nurseId: json['nurse_id'] as String?,
+      nurseId: json['nurse_id']?.toString(),
       price: (json['price'] as num).toDouble(),
-      arrivalTime: DateTime.parse(json['arrival_time'] as String).toLocal(),
+      arrivalMinutes: (json['arrival_time'] as num).toInt(),
       status: OfferStatus.fromValue(json['status'] as String?),
       createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
       nurse: nurseJson == null ? null : OfferNurse.fromJson(nurseJson),
@@ -106,5 +109,23 @@ class AcceptOfferResult {
           json['request'] as Map<String, dynamic>,
         ),
         arrivalCode: json['arrival_code'] as String,
+      );
+}
+
+/// نتيجة إلغاء الممرض لعرضه: لو كان العرض مقبول، الطلب بيرجع open.
+class CancelOfferResult {
+  const CancelOfferResult({required this.offer, this.reopenedRequest});
+
+  final Offer offer;
+
+  /// null لو العرض كان pending (الطلب ما اتغيرش)
+  final PatientRequest? reopenedRequest;
+
+  factory CancelOfferResult.fromJson(Map<String, dynamic> json) =>
+      CancelOfferResult(
+        offer: Offer.fromJson(json['offer'] as Map<String, dynamic>),
+        reopenedRequest: json['request'] == null
+            ? null
+            : PatientRequest.fromJson(json['request'] as Map<String, dynamic>),
       );
 }

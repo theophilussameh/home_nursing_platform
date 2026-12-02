@@ -48,7 +48,6 @@ class _LoginScreenState extends State<LoginScreen> {
       TextEditingController(); // Controller for username/email input
   final _passwordController =
       TextEditingController(); // Controller for password input
-  bool _obscure = true; // Password visibility toggle state
   final _authRepo = AuthRepository();
   final _patientRepo = PatientRepository();
   bool _isLoading = false;
@@ -82,7 +81,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => MainPatientScreen(patient: patient)),
-            (route) => false,
+        (route) => false,
       );
     } on AuthException {
       _showMessage('الإيميل أو كلمة المرور غير صحيحة');
@@ -116,9 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   const SizedBox(height: 16),
 
-                  _TopBar(
-                    onBack: () => Navigator.maybePop(context),
-                  ),
+                  _TopBar(onBack: () => Navigator.maybePop(context)),
 
                   const SizedBox(height: 32),
 
@@ -135,10 +132,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   const Text(
                     'خطوة بسيطة، ونوصلك برعاية موثوقة قريبة منك.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: kGrey,
-                    ),
+                    style: TextStyle(fontSize: 12, color: kGrey),
                   ),
 
                   const SizedBox(height: 28),
@@ -184,10 +178,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   const SizedBox(height: 8),
 
-                  PrimaryButton(
-                    text: 'تسجيل الدخول',
-                    onPressed: _onLogin,
-                  ),
+                  PrimaryButton(text: 'تسجيل الدخول', onPressed: _onLogin),
 
                   const SizedBox(height: 12),
 
@@ -218,11 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Text(
                       'بالمتابعة، أنت توافق على شروط الاستخدام\nوسياسة الخصوصية',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 10,
-                        height: 1.6,
-                        color: kGrey,
-                      ),
+                      style: TextStyle(fontSize: 10, height: 1.6, color: kGrey),
                     ),
                   ),
 
@@ -248,11 +235,7 @@ class _TopBar extends StatelessWidget {
       children: [
         InkWell(
           onTap: onBack,
-          child: const Icon(
-            Icons.arrow_forward,
-            color: kNavy,
-            size: 26,
-          ),
+          child: const Icon(Icons.arrow_forward, color: kNavy, size: 26),
         ),
 
         const Expanded(
@@ -274,11 +257,7 @@ class _TopBar extends StatelessWidget {
             color: kSelectedBg,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Icon(
-            Icons.headset_mic_outlined,
-            size: 18,
-            color: kBlue,
-          ),
+          child: const Icon(Icons.headset_mic_outlined, size: 18, color: kBlue),
         ),
       ],
     );

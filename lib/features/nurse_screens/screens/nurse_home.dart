@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
-import 'package:home_nursing_platform/features/patient_screens/shared_widgets/custom_widget.dart';
 import 'package:home_nursing_platform/features/nurse_screens/models/nurse_model.dart';
-import 'package:home_nursing_platform/features/nurse_screens/screens/browse_request.dart';
+import 'package:home_nursing_platform/features/offer_screens/screens/browse_request.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
 
@@ -49,7 +48,9 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
   void _openBrowseRequests() {
     if (widget.onBrowseRequests != null) return widget.onBrowseRequests!();
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const NurseBrowseRequestsScreen()),
+      MaterialPageRoute(
+        builder: (_) => NurseBrowseRequestsScreen(nurseId: widget.nurse.id),
+      ),
     );
   }
 
