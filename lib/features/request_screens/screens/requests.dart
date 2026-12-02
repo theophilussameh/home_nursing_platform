@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:home_nursing_platform/features/request_screens/screens/arabic_formatters%20.dart';
 
 import '../../../core/colors/colors.dart';
 import '../../offer_screens/repositories/offer_repository.dart';
@@ -87,18 +88,31 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
   String _shortId(String id) => id.length > 6 ? id.substring(0, 6) : id;
 
-  // عدّلي القيم دي حسب الحالات الفعلية في جدول requests عندك.
-  static const _statusLabels = {
-    'accepted': 'تم قبول عرض',
-    'completed': 'مكتمل',
-    'cancelled': 'ملغي',
+  /// switch على الـ enum من غير default: Dart هيحذّرك لو ضفتي حالة جديدة ونسيتيها.
+  String _statusLabel(RequestStatus status) => switch (status) {
+    RequestStatus.open => 'مفتوح',
+    RequestStatus.inProgress => 'تم قبول عرض',
+    RequestStatus.arrived => 'الممرض وصل',
+    RequestStatus.completed => 'مكتمل',
+    RequestStatus.cancelled => 'ملغي',
   };
 
   String _chipText(_RequestItem item) {
-    if (item.request.status != 'open') {
-      return _statusLabels[item.request.status] ?? item.request.status;
+    final status = item.request.status;
+    if (status == RequestStatus.open) {
+      return item.offersCount > 0 ? 'وصلت عروض' : 'في انتظار العروض';
     }
-    return item.offersCount > 0 ? 'وصلت عروض' : 'في انتظار العروض';
+    return _statusLabel(status);
+  }
+
+  /// مثال: طلب #abc123 · اليوم، 9:30 م · 250 ج.م
+  /// (الموعد والسعر بيظهروا بس لو موجودين على الطلب).
+  String _subtitle(PatientRequest r) {
+    return [
+      'طلب #${_shortId(r.id)}',
+      if (r.scheduledAt != null) formatDayAndTime(r.scheduledAt!),
+      if (r.suggestedPrice != null) formatPrice(r.suggestedPrice!),
+    ].join(' · ');
   }
 
   String _offersLine(int n) {
@@ -128,7 +142,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => OffersScreen(patient: widget.patient, request: item.request),
+        builder: (_) =>
+            OffersScreen(patient: widget.patient, request: item.request),
       ),
     );
   }
@@ -178,7 +193,11 @@ class _RequestsScreenState extends State<RequestsScreen> {
     );
   }
 
-  Widget _buildMessage(String text, {String? actionText, VoidCallback? onAction}) {
+  Widget _buildMessage(
+    String text, {
+    String? actionText,
+    VoidCallback? onAction,
+  }) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 80, 24, 24),
@@ -225,26 +244,26 @@ class _RequestsScreenState extends State<RequestsScreen> {
       color: kBlue,
       onRefresh: () => _load(silent: true),
       child: _items.isEmpty
-          ? _buildMessage('لسه مفيش طلبات.\nاضغطي على "اضافة طلب جديد" علشان تبدأي.')
+          ? _buildMessage(
+              'لسه مفيش طلبات.\nاضغطي على "اضافة طلب جديد" علشان تبدأي.',
+            )
           : ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        itemCount: _items.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemBuilder: (_, i) {
-          final item = _items[i];
-          return _RequestCard(
-            title: item.request.title,
-            chipText: _chipText(item),
-            // TODO: لما الـ RequestRepository يدعم التاريخ والوقت والسعر،
-            // ضيفيهم هنا: 'طلب #... · اليوم، 6 أكتوبر · 5:00 م · 250 ج.م'
-            subtitle: 'طلب #${_shortId(item.request.id)}',
-            offersLine: _offersLine(item.offersCount),
-            hasOffers: item.offersCount > 0,
-            onTap: () => _openRequest(item),
-          );
-        },
-      ),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              itemCount: _items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (_, i) {
+                final item = _items[i];
+                return _RequestCard(
+                  title: item.request.title,
+                  chipText: _chipText(item),
+                  subtitle: _subtitle(item.request),
+                  offersLine: _offersLine(item.offersCount),
+                  hasOffers: item.offersCount > 0,
+                  onTap: () => _openRequest(item),
+                );
+              },
+            ),
     );
   }
 

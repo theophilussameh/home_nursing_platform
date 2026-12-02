@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:home_nursing_platform/features/request_screens/screens/arabic_formatters%20.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../../core/colors/colors.dart';
@@ -8,31 +9,6 @@ import '../repositories/request_repository.dart';
 import '../../patient_screens/models/patient_model.dart';
 import '../../patient_screens/shared_widgets/custom_widget.dart';
 import 'requests.dart';
-const _kMonths = [
-  'يناير',
-  'فبراير',
-  'مارس',
-  'أبريل',
-  'مايو',
-  'يونيو',
-  'يوليو',
-  'أغسطس',
-  'سبتمبر',
-  'أكتوبر',
-  'نوفمبر',
-  'ديسمبر',
-];
-
-// DateTime.weekday: 1 = الاثنين ... 7 = الأحد
-const _kWeekdays = [
-  'الاثنين',
-  'الثلاثاء',
-  'الأربعاء',
-  'الخميس',
-  'الجمعة',
-  'السبت',
-  'الأحد',
-];
 
 /// صفحة "انشر طلبك" — بتفتح من زرار "اطلب ممرض" في الصفحة الرئيسية.
 class MakePostScreen extends StatefulWidget {
@@ -78,7 +54,6 @@ class _MakePostScreenState extends State<MakePostScreen> {
 
   // ───────────── التاريخ والوقت ─────────────
 
-
   DateTime? get _scheduledAt {
     final d = _selectedDate;
     final t = _selectedTime;
@@ -87,7 +62,7 @@ class _MakePostScreenState extends State<MakePostScreen> {
   }
 
   String _dateLabel(DateTime d) {
-    return '${_kWeekdays[d.weekday - 1]} · ${d.day} ${_kMonths[d.month - 1]} ${d.year}';
+    return '${kArabicWeekdays[d.weekday - 1]} · ${d.day} ${kArabicMonths[d.month - 1]} ${d.year}';
   }
 
   String _timeLabel(TimeOfDay t) {
@@ -129,7 +104,8 @@ class _MakePostScreenState extends State<MakePostScreen> {
 
     final picked = await showDialog<TimeOfDay>(
       context: context,
-      builder: (_) => _TimeWheelDialog(initial: _selectedTime, date: _selectedDate),
+      builder: (_) =>
+          _TimeWheelDialog(initial: _selectedTime, date: _selectedDate),
     );
     if (picked == null || !mounted) return;
 
@@ -152,6 +128,15 @@ class _MakePostScreenState extends State<MakePostScreen> {
     return null;
   }
 
+  /// السعر اختياري، بس لو اتكتب لازم يكون أكبر من صفر (زي الـ repository).
+  String? _validatePrice(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final price = double.tryParse(text);
+    if (price == null || price <= 0) return 'السعر لازم يكون أكبر من صفر';
+    return null;
+  }
+
   // ───────────── Submit (حفظ بيانات الطلب) ─────────────
 
   Future<void> _submit() async {
@@ -159,9 +144,10 @@ class _MakePostScreenState extends State<MakePostScreen> {
 
     setState(() => _isLoading = true);
 
-    final num? suggestedPrice = num.tryParse(_priceController.text.trim());
-    final DateTime? scheduledAt = _scheduledAt;
-    debugPrint('price: $suggestedPrice | scheduledAt: $scheduledAt');
+    final priceText = _priceController.text.trim();
+    final double? suggestedPrice = priceText.isEmpty
+        ? null
+        : double.tryParse(priceText);
 
     try {
       await _repo.createPatientRequest(
@@ -169,8 +155,10 @@ class _MakePostScreenState extends State<MakePostScreen> {
         title: _titleController.text.trim(),
         description: _notesController.text.trim(),
         cityAndDistrict: _locationController.text.trim(),
-        //suggestedPrice: num.tryParse(_priceController.text.trim()),
-        //scheduledAt: _scheduledAt,
+        suggestedPrice: suggestedPrice,
+        // الـ validator ضامن إن التاريخ والوقت مختارين قبل ما نوصل هنا.
+        scheduledDate: _selectedDate!,
+        scheduledTime: _selectedTime!,
       );
 
       if (!mounted) return;
@@ -180,7 +168,7 @@ class _MakePostScreenState extends State<MakePostScreen> {
         MaterialPageRoute(
           builder: (_) => RequestsScreen(patient: widget.patient),
         ),
-            (route) => route.isFirst,
+        (route) => route.isFirst,
       );
     } on PostgrestException {
       _showMessage('حصل خطأ أثناء نشر الطلب، حاول تاني');
@@ -320,10 +308,11 @@ class _MakePostScreenState extends State<MakePostScreen> {
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.next,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              validator: _validatePrice,
               style: const TextStyle(fontSize: 14, color: kNavy),
-              decoration: appInputDecoration('مثال: 250').copyWith(
-                suffixText: 'ج.م',
-              ),
+              decoration: appInputDecoration(
+                'مثال: 250',
+              ).copyWith(suffixText: 'ج.م'),
             ),
           ),
           const SizedBox(height: 16),
@@ -383,7 +372,7 @@ class _MakePostScreenState extends State<MakePostScreen> {
                 Expanded(
                   child: SingleChildScrollView(
                     keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
                     child: _buildForm(),
                   ),
@@ -446,7 +435,7 @@ class _DateWheelDialogState extends State<_DateWheelDialog> {
 
   late final List<int> _years = List.generate(
     _yearsCount,
-        (i) => widget.minDate.year + i,
+    (i) => widget.minDate.year + i,
   );
 
   late int _year;
@@ -572,7 +561,7 @@ class _DateWheelDialogState extends State<_DateWheelDialog> {
       for (var d = startDay; d <= endDay; d++) d.toString().padLeft(2, '0'),
     ];
     final monthLabels = [
-      for (var m = startMonth; m <= 12; m++) _kMonths[m - 1],
+      for (var m = startMonth; m <= 12; m++) kArabicMonths[m - 1],
     ];
     final yearLabels = [for (final y in _years) '$y'];
 
@@ -760,14 +749,14 @@ class _WheelDialogShell extends StatelessWidget {
               child: errorText == null
                   ? null
                   : Center(
-                child: Text(
-                  errorText!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFFD64545),
-                  ),
-                ),
-              ),
+                      child: Text(
+                        errorText!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFD64545),
+                        ),
+                      ),
+                    ),
             ),
             const SizedBox(height: 4),
             Row(
@@ -847,8 +836,9 @@ class _Wheel extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Cairo',
                 fontSize: i == selectedIndex ? 18 : 15,
-                fontWeight:
-                i == selectedIndex ? FontWeight.w800 : FontWeight.w500,
+                fontWeight: i == selectedIndex
+                    ? FontWeight.w800
+                    : FontWeight.w500,
                 color: i == selectedIndex ? kNavy : kGrey,
               ),
             ),

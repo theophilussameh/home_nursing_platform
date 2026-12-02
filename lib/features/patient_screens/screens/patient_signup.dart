@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:home_nursing_platform/authentication/auth_repository.dart';
 import 'package:home_nursing_platform/features/patient_screens/models/patient_model.dart';
 import 'package:home_nursing_platform/features/patient_screens/repositories/patient_repository.dart';
+import 'package:home_nursing_platform/features/patient_screens/screens/main_patient.dart';
 import 'package:home_nursing_platform/features/starting_screens/otp.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 import '../shared_widgets/custom_widget.dart';
 import '../../../core/colors/colors.dart';
-// عدّل المسارات دي حسب مكان الملفات عندك
 
 class PatientSignupScreen extends StatefulWidget {
   const PatientSignupScreen({super.key});
@@ -121,7 +121,12 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
             // بيتنفذ بعد نجاح التحقق من الكود
             onVerified: () => _patientRepo.registerPatientProfile(patient),
             onDone: () {
-              // TODO: الانتقال للصفحة الرئيسية للمريض
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                  builder: (_) => MainPatientScreen(patient: patient),
+                ),
+                (route) => false,
+              );
             },
           ),
         ),
