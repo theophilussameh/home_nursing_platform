@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:home_nursing_platform/features/offer_screens/exceptions/business_exception.dart';
 import 'package:home_nursing_platform/features/request_screens/models/request_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,17 +10,38 @@ class RequestRepository {
 
   final SupabaseClient _client;
 
+  // ───────────── helpers ─────────────
+
+  /// 'YYYY-MM-DD' (الصيغة اللي عمود scheduled_date بيستناها).
+  static String _dateString(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  /// 'HH:MM' (الصيغة اللي عمود scheduled_time بيستناها).
+  static String _timeString(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:'
+      '${t.minute.toString().padLeft(2, '0')}';
+
   /// 1. إنشاء طلب خدمة تمريضية جديد من المريض.
+  /// التاريخ والوقت إجباريين، والسعر المقترح اختياري (لو اتكتب لازم يكون أكبر من صفر).
   Future<PatientRequest> createPatientRequest({
     required String patientId,
     required String title,
     String? description,
     required String cityAndDistrict,
+    double? suggestedPrice,
+    required DateTime scheduledDate,
+    required TimeOfDay scheduledTime,
   }) async {
     if (patientId.isEmpty || title.isEmpty || cityAndDistrict.isEmpty) {
       throw const BusinessException(
-        'بيانات الطلب الأساسية (المريض، العنوان، والمنطقة) مطلوبة.',
+        'جميع البيانات الأساسية مطلوبة (العنوان، الموقع، التاريخ، والوقت).',
       );
+    }
+
+    if (suggestedPrice != null && suggestedPrice <= 0) {
+      throw const BusinessException('السعر المقترح يجب أن يكون أكبر من الصفر.');
     }
 
     try {
@@ -30,6 +52,9 @@ class RequestRepository {
             'title': title,
             'description': description ?? '',
             'city_and_district': cityAndDistrict,
+            'suggested_price': suggestedPrice,
+            'scheduled_date': _dateString(scheduledDate),
+            'scheduled_time': _timeString(scheduledTime),
             'status': 'open',
           })
           .select()
@@ -149,6 +174,40 @@ class RequestRepository {
       return PatientRequest.fromJson(data);
     } on PostgrestException catch (e) {
       debugPrint('Error completing request: ${e.message}');
+      throw mapPostgrestError(e);
+    }
+  }
+
+  /// 5. إضافة (أو تعديل) العنوان التفصيلي من المريض بعد قبول العرض.
+  /// التحديث بيحصل بس لو الطلب لسه in_progress (الشرط جوه الـ query نفسه)،
+  /// وملكية الطلب بتتحقق من سياسات RLS على السيرفر.
+  Future<PatientRequest> addDetailedAddress({
+    required String requestId,
+    required String detailedAddress,
+  }) async {
+    final address = detailedAddress.trim();
+    if (requestId.isEmpty || address.isEmpty) {
+      throw const BusinessException('رقم الطلب والعنوان التفصيلي مطلوبين.');
+    }
+
+    try {
+      final data = await _client
+          .from('requests')
+          .update({'detailed_address': address})
+          .eq('id', requestId)
+          .eq('status', RequestStatus.inProgress.value)
+          .select()
+          .maybeSingle();
+
+      // مفيش صف اتحدّث: الطلب مش موجود، أو مش بتاعك، أو لسه ماتقبلش له عرض.
+      if (data == null) {
+        throw const BusinessException(
+          'يمكن إضافة العنوان التفصيلي فقط بعد قبول عرض الممرض.',
+        );
+      }
+      return PatientRequest.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error adding detailed address: ${e.message}');
       throw mapPostgrestError(e);
     }
   }
