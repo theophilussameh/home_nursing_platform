@@ -25,13 +25,19 @@ class _OffersScreenState extends State<OffersScreen> {
   final _offerRepo = OfferRepository();
   final _requestRepo = RequestRepository();
 
-  /// نسخة محلية من الطلب، عشان تتحدّث بعد حفظ العنوان التفصيلي.
+  /// نسخة محلية من الطلب، عشان تتحدّث بعد قبول عرض أو حفظ العنوان التفصيلي.
   late PatientRequest _request;
 
   List<Offer> _offers = [];
   bool _loading = true;
   bool _error = false;
   bool _savingAddress = false;
+
+  /// رقم العرض اللي بيتنفّذ عليه قبول/رفض دلوقتي (عشان نقفل الأزرار).
+  String? _busyOfferId;
+
+  /// كود الوصول بعد قبول العرض (4 أرقام). بيفضل متاح طول ما الشاشة مفتوحة.
+  String? _arrivalCode;
 
   @override
   void initState() {
@@ -70,12 +76,127 @@ class _OffersScreenState extends State<OffersScreen> {
 
   // ───────────── Actions ─────────────
 
-  void _acceptOffer(Offer offer) {
-    // TODO: قبول العرض (محتاج دالة في OfferRepository تغيّر status لـ accepted)
+  String _errorText(Object e) =>
+      e is BusinessException ? e.message : 'حصل خطأ، حاولي تاني';
+
+  Future<bool> _confirm({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    bool destructive = false,
+  }) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('رجوع'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              confirmLabel,
+              style: TextStyle(
+                color: destructive ? const Color(0xFFD64545) : kBlue,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
-  void _rejectOffer(Offer offer) {
-    // TODO: رفض العرض (محتاج دالة في OfferRepository تغيّر status لـ rejected)
+  /// قبول العرض: العرض بيبقى accepted، والطلب in_progress، وبيتولّد كود الوصول.
+  /// باقي العروض بتفضل pending كاحتياطي لحد ما الممرض يوصل.
+  Future<void> _acceptOffer(Offer offer) async {
+    if (_busyOfferId != null) return;
+
+    final ok = await _confirm(
+      title: 'قبول العرض',
+      message: 'هتقبلي عرض ${offer.nurse?.fullName ?? 'الممرض'}؟',
+      confirmLabel: 'قبول العرض',
+    );
+    if (!ok || !mounted) return;
+
+    setState(() => _busyOfferId = offer.id);
+    try {
+      final result = await _offerRepo.acceptOffer(offer.id);
+      if (!mounted) return;
+      setState(() {
+        _request = result.request;
+        _arrivalCode = result.arrivalCode;
+      });
+      await _showArrivalCodeDialog(result.arrivalCode);
+      if (mounted) await _load(silent: true);
+    } catch (e) {
+      _showMessage(_errorText(e));
+    } finally {
+      if (mounted) setState(() => _busyOfferId = null);
+    }
+  }
+
+  /// رفض العرض: الطلب يفضل open لباقي الممرضين.
+  Future<void> _rejectOffer(Offer offer) async {
+    if (_busyOfferId != null) return;
+
+    final ok = await _confirm(
+      title: 'رفض العرض',
+      message: 'متأكدة إنك عايزة ترفضي العرض ده؟',
+      confirmLabel: 'رفض',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+
+    setState(() => _busyOfferId = offer.id);
+    try {
+      await _offerRepo.rejectOfferByPatient(offer.id);
+      if (!mounted) return;
+      _showMessage('تم رفض العرض');
+      await _load(silent: true);
+    } catch (e) {
+      _showMessage(_errorText(e));
+    } finally {
+      if (mounted) setState(() => _busyOfferId = null);
+    }
+  }
+
+  Future<void> _showArrivalCodeDialog(String code) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تم قبول العرض ✅'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'ده كود الوصول. قوليه للممرض لما يوصل عندك.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              code,
+              style: const TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 8,
+                color: kBlue,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('تمام'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// بتفتح شيت لكتابة العنوان التفصيلي وبتحفظه (إضافة أو تعديل).
@@ -129,12 +250,26 @@ class _OffersScreenState extends State<OffersScreen> {
     return n <= 10 ? '$n عروض للمقارنة' : '$n عرض للمقارنة';
   }
 
+  /// مدة الوصول بالدقائق (زي ما الممرض كتبها).
+  String _arrivalText(int minutes) => 'خلال $minutes دقيقة';
+
   /// switch على الـ enum من غير default: Dart هيحذّرك لو ضفتي حالة جديدة ونسيتيها.
   String _statusLabel(OfferStatus status) => switch (status) {
     OfferStatus.pending => 'في انتظار الرد',
     OfferStatus.accepted => 'تم قبول العرض',
     OfferStatus.rejected => 'تم رفض العرض',
   };
+
+  /// الأزرار بتظهر بس للعرض pending طول ما الطلب لسه open.
+  /// بعد قبول عرض، باقي العروض pending بتفضل كاحتياطي من غير أزرار.
+  String? _offerStatusText(Offer offer) {
+    if (offer.isPending) {
+      return _request.status == RequestStatus.open
+          ? null
+          : 'عرض احتياطي لحد وصول الممرض';
+    }
+    return _statusLabel(offer.status);
+  }
 
   // ───────────── ui ─────────────
 
@@ -246,6 +381,46 @@ class _OffersScreenState extends State<OffersScreen> {
               fontWeight: FontWeight.w700,
               color: kBlue,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// كارت كود الوصول: بيظهر بعد قبول عرض (طول ما الشاشة مفتوحة).
+  Widget _buildArrivalCodeCard(String code) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: kSelectedBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFD3E3F8)),
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'كود الوصول',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: kNavy,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            code,
+            style: const TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 8,
+              color: kBlue,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'قوليه للممرض لما يوصل عندك.',
+            style: TextStyle(fontSize: 12, color: kGrey),
           ),
         ],
       ),
@@ -427,6 +602,8 @@ class _OffersScreenState extends State<OffersScreen> {
     }
     if (_error) return _buildError();
 
+    final code = _arrivalCode;
+
     return RefreshIndicator(
       color: kBlue,
       onRefresh: () => _load(silent: true),
@@ -436,6 +613,10 @@ class _OffersScreenState extends State<OffersScreen> {
         children: [
           _buildSummaryCard(),
           const SizedBox(height: 16),
+          if (code != null && _request.status == RequestStatus.inProgress) ...[
+            _buildArrivalCodeCard(code),
+            const SizedBox(height: 16),
+          ],
           if (_request.canAddDetailedAddress) ...[
             _buildAddressCard(),
             const SizedBox(height: 16),
@@ -450,9 +631,10 @@ class _OffersScreenState extends State<OffersScreen> {
                     ? 'ممرض مرخّص'
                     : 'ممرض مرخّص · ${offer.nurse!.city}',
                 priceText: formatPrice(offer.price),
-                arrivalText: formatDayAndTime(offer.arrivalTime),
-                // الأزرار بتظهر بس للعروض اللي لسه متعلّقة (pending).
-                statusText: offer.isPending ? null : _statusLabel(offer.status),
+                arrivalText: _arrivalText(offer.arrivalMinutes),
+                statusText: _offerStatusText(offer),
+                busy: _busyOfferId == offer.id,
+                actionsDisabled: _busyOfferId != null,
                 onAccept: () => _acceptOffer(offer),
                 onReject: () => _rejectOffer(offer),
               ),
@@ -501,6 +683,8 @@ class _OfferCard extends StatelessWidget {
     required this.priceText,
     required this.arrivalText,
     required this.statusText,
+    required this.busy,
+    required this.actionsDisabled,
     required this.onAccept,
     required this.onReject,
   });
@@ -512,6 +696,12 @@ class _OfferCard extends StatelessWidget {
 
   /// لو مش null بنعرضه بدل أزرار القبول والرفض.
   final String? statusText;
+
+  /// العرض ده بالذات بيتنفّذ عليه إجراء (بنعرض دايرة تحميل على زرار القبول).
+  final bool busy;
+
+  /// في إجراء شغال على أي عرض (بنقفل كل الأزرار).
+  final bool actionsDisabled;
   final VoidCallback onAccept;
   final VoidCallback onReject;
 
@@ -572,7 +762,7 @@ class _OfferCard extends StatelessWidget {
           child: SizedBox(
             height: 46,
             child: ElevatedButton(
-              onPressed: onAccept,
+              onPressed: actionsDisabled ? null : onAccept,
               style: ElevatedButton.styleFrom(
                 backgroundColor: kBlue,
                 foregroundColor: Colors.white,
@@ -581,10 +771,22 @@ class _OfferCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
-                'قبول العرض',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-              ),
+              child: busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text(
+                      'قبول العرض',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -594,7 +796,7 @@ class _OfferCard extends StatelessWidget {
           child: SizedBox(
             height: 46,
             child: ElevatedButton(
-              onPressed: onReject,
+              onPressed: actionsDisabled ? null : onReject,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFFDECEC),
                 foregroundColor: const Color(0xFFD64545),

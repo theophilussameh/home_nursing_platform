@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:home_nursing_platform/authentication/auth_repository.dart';
 import 'package:home_nursing_platform/features/nurse_screens/models/nurse_model.dart';
 import 'package:home_nursing_platform/features/nurse_screens/repositories/nurse_repository.dart';
+import 'package:home_nursing_platform/features/nurse_screens/screens/nurse_home.dart';
 import 'package:home_nursing_platform/features/starting_screens/otp.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
@@ -155,7 +156,12 @@ class _NurseSignupScreenState extends State<NurseSignupScreen> {
               syndicateCard: syndicateCard,
             ),
             onDone: () {
-              // TODO: الانتقال لشاشة "حسابك قيد المراجعة"
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                  builder: (_) => NurseHomeScreen(nurse: nurse),
+                ),
+                (route) => false,
+              );
             },
           ),
         ),

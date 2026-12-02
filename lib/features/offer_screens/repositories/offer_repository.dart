@@ -9,17 +9,25 @@ class OfferRepository {
 
   final SupabaseClient _client;
 
-  /// 1. تقديم عرض جديد من ممرض على طلب مفتوح.
+  /// 1. تقديم عرض جديد من ممرض على طلب مفتوح (مدة الوصول بالدقائق).
   Future<Offer> createOffer({
     required String requestId,
     required String nurseId,
     required num price,
-    required DateTime arrivalTime,
+    required int arrivalMinutes,
   }) async {
-    if (requestId.isEmpty || nurseId.isEmpty || price <= 0) {
+    if (requestId.isEmpty || nurseId.isEmpty) {
       throw const BusinessException(
-        'جميع بيانات العرض (الطلب، الممرض، السعر، وموعد الوصول) مطلوبة.',
+        'جميع بيانات العرض (الطلب، الممرض، السعر، ومدة الوصول بالدقائق) مطلوبة.',
       );
+    }
+    if (arrivalMinutes <= 0) {
+      throw const BusinessException(
+        'مدة الوصول يجب أن تكون رقماً صحيحاً بالدقائق (مثل 15 أو 30).',
+      );
+    }
+    if (price <= 0) {
+      throw const BusinessException('سعر العرض يجب أن يكون أكبر من الصفر.');
     }
 
     try {
@@ -29,7 +37,7 @@ class OfferRepository {
             'request_id': requestId,
             'nurse_id': nurseId,
             'price': price,
-            'arrival_time': arrivalTime.toUtc().toIso8601String(),
+            'arrival_time': arrivalMinutes, // رقم بالدقائق
             'status': 'pending',
           })
           .select()
@@ -73,6 +81,70 @@ class OfferRepository {
       return AcceptOfferResult.fromJson(data);
     } on PostgrestException catch (e) {
       debugPrint('Error accepting offer: ${e.message}');
+      throw mapPostgrestError(e);
+    }
+  }
+
+  /// 4. إلغاء العرض من الممرض. لو كان مقبول والطلب in_progress،
+  /// الطلب بيرجع open والكود والعنوان بيتمسحوا.
+  Future<CancelOfferResult> cancelOfferByNurse(String offerId) async {
+    if (offerId.isEmpty) {
+      throw const BusinessException('رقم العرض مطلوب لإلغاء العرض.');
+    }
+
+    try {
+      final data =
+          await _client.rpc(
+                'cancel_offer_by_nurse',
+                params: {'p_offer_id': offerId},
+              )
+              as Map<String, dynamic>;
+      return CancelOfferResult.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error cancelling offer: ${e.message}');
+      throw mapPostgrestError(e);
+    }
+  }
+
+  /// 5. رفض عرض من المريض (الطلب يفضل open لباقي الممرضين).
+  Future<Offer> rejectOfferByPatient(String offerId) async {
+    if (offerId.isEmpty) {
+      throw const BusinessException('رقم العرض مطلوب.');
+    }
+
+    try {
+      final data =
+          await _client.rpc(
+                'reject_offer_by_patient',
+                params: {'p_offer_id': offerId},
+              )
+              as Map<String, dynamic>;
+      return Offer.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error rejecting offer: ${e.message}');
+      throw mapPostgrestError(e);
+    }
+  }
+
+  /// عرض الممرض الحالي (pending/accepted) على طلب معين، أو null.
+  /// بيمنع تكرار العروض وبيظهر زرار الإلغاء.
+  Future<Offer?> getMyOfferForRequest({
+    required String requestId,
+    required String nurseId,
+  }) async {
+    try {
+      final data = await _client
+          .from('offers')
+          .select()
+          .eq('request_id', requestId)
+          .eq('nurse_id', nurseId)
+          .neq('status', 'rejected')
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      return data == null ? null : Offer.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error fetching my offer: ${e.message}');
       throw mapPostgrestError(e);
     }
   }
