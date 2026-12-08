@@ -5,8 +5,11 @@ import '../patient_screens/shared_widgets/custom_widget.dart';
 import '../../authentication/auth_repository.dart';
 import '../patient_screens/repositories/patient_repository.dart';
 import '../patient_screens/screens/main_patient.dart';
+import '../nurse_screens/repositories/nurse_repository.dart';
+import '../nurse_screens/screens/nurse_home.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthException, PostgrestException;
+    show AuthException, PostgrestException, Supabase;
 // ============================================================================
 // 1. MAIN ENTRY POINT & APP ROOT
 // ============================================================================
@@ -50,6 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
       TextEditingController(); // Controller for password input
   final _authRepo = AuthRepository();
   final _patientRepo = PatientRepository();
+  final _nurseRepo = NurseRepository();
   bool _isLoading = false;
   @override
   void dispose() {
@@ -58,10 +62,10 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  // --- Actions ---
+ // --- Actions ---
   Future<void> _onLogin() async {
     if (!_formKey.currentState!.validate() || _isLoading) return;
-    _isLoading = true;
+    setState(() => _isLoading = true);
 
     try {
       final res = await _authRepo.loginWithPassword(
@@ -75,22 +79,59 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      final patient = await _patientRepo.getPatientProfile(user.id);
+      // 1) جرّب مريض
+      final patient = await _patientRepo.findPatientProfile(user.id);
+      if (patient != null) {
+        if (!mounted) return;
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MainPatientScreen(patient: patient),
+          ),
+          (route) => false,
+        );
+        return;
+      }
 
-      if (!mounted) return;
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => MainPatientScreen(patient: patient)),
-        (route) => false,
-      );
+      // 2) لو مش مريض جرّب ممرض
+      final nurse = await _nurseRepo.findNurseProfile(user.id);
+      if (nurse != null) {
+        final statusInfo = await _nurseRepo.getNurseStatus(user.id);
+        if (!mounted) return;
+
+        switch (statusInfo.status) {
+          case 'approved':
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => NurseHomeScreen(nurse: nurse)),
+              (route) => false,
+            );
+          case 'rejected':
+            await Supabase.instance.client.auth.signOut();
+            final reason = statusInfo.rejectionReason;
+            _showMessage(
+              reason == null || reason.isEmpty
+                  ? 'تم رفض طلب تسجيلك'
+                  : 'تم رفض طلب تسجيلك: $reason',
+            );
+          default: // pending
+            await Supabase.instance.client.auth.signOut();
+            _showMessage('حسابك لسه قيد المراجعة من الإدارة');
+        }
+        return;
+      }
+
+      // 3) مش موجود في أي جدول
+      await Supabase.instance.client.auth.signOut();
+      _showMessage('الحساب ده مش مسجل كمريض أو ممرض');
     } on AuthException {
       _showMessage('الإيميل أو كلمة المرور غير صحيحة');
     } on PostgrestException {
-      _showMessage('مش لاقيين بيانات المريض لهذا الحساب');
+      _showMessage('حصل خطأ في قراءة البيانات');
     } catch (_) {
       _showMessage('حدث خطأ، حاول مجدداً');
     } finally {
-      _isLoading = false;
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -98,7 +139,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
-
   @override
   Widget build(BuildContext context) {
     return Directionality(

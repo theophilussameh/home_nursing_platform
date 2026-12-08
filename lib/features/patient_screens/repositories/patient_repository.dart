@@ -45,4 +45,18 @@ class PatientRepository {
       rethrow;
     }
   }
+    /// جلب بروفايل المريض، ويرجّع null لو مش موجود (بدل ما يرمي exception).
+  Future<Patient?> findPatientProfile(String patientId) async {
+    try {
+      final data = await _client
+          .from('patients')
+          .select()
+          .eq('id', patientId)
+          .maybeSingle();
+      return data == null ? null : Patient.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error finding patient profile: ${e.message}');
+      rethrow;
+    }
+  }
 }
