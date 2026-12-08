@@ -101,7 +101,20 @@ class NurseRepository {
       throw Exception('Failed to insert nurse profile: ${e.message}');
     }
   }
-
+    /// جلب بروفايل الممرض، ويرجّع null لو مش موجود (بدل ما يرمي exception).
+  Future<Nurse?> findNurseProfile(String userId) async {
+    try {
+      final data = await _client
+          .from('nurses')
+          .select()
+          .eq('id', userId)
+          .maybeSingle();
+      return data == null ? null : Nurse.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error finding nurse profile: ${e.message}');
+      rethrow;
+    }
+  }
   /// جلب حالة قبول حساب الممرض.
   Future<NurseStatusInfo> getNurseStatus(String userId) async {
     try {
