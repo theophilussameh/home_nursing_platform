@@ -4,7 +4,6 @@ import 'package:home_nursing_platform/features/nurse_services/models/services_mo
 import 'package:home_nursing_platform/features/nurse_services/add_service.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
-
 /// شاشة (١٥ - خدماتي) للممرض.
 /// حاليًا بتعرض داتا وهمية. لما الـ repo يجهز:
 ///  - مرّر [services] من برّه (أو حمّلها من الـ Bloc/Provider).
@@ -33,25 +32,28 @@ class _MyServicesScreenState extends State<MyServicesScreen> {
   static const _fakeServices = [
     NurseService(
       id: '1',
-      name: 'غيار جروح منزلي',
+      title: 'غيار جروح منزلي',
       price: 100,
-      from: TimeOfDay(hour: 9, minute: 0),
-      to: TimeOfDay(hour: 20, minute: 0),
+      area: 'مركز أسيوط',
+      availableFrom: TimeOfDay(hour: 9, minute: 0),
+      availableTo: TimeOfDay(hour: 20, minute: 0),
     ),
     NurseService(
       id: '2',
-      name: 'متابعة ضغط وسكر',
+      title: 'متابعة ضغط وسكر',
       price: 60,
-      from: TimeOfDay(hour: 9, minute: 0),
-      to: TimeOfDay(hour: 20, minute: 0),
+      area: 'مركز أسيوط',
+      availableFrom: TimeOfDay(hour: 9, minute: 0),
+      availableTo: TimeOfDay(hour: 20, minute: 0),
     ),
     NurseService(
       id: '3',
-      name: 'رعاية مسن بالمنزل',
+      title: 'رعاية مسن بالمنزل',
       price: 60,
-      from: TimeOfDay(hour: 9, minute: 0),
-      to: TimeOfDay(hour: 20, minute: 0),
-      status: NurseServiceStatus.paused,
+      area: 'مركز أسيوط',
+      availableFrom: TimeOfDay(hour: 9, minute: 0),
+      availableTo: TimeOfDay(hour: 20, minute: 0),
+      isActive: false,
     ),
   ];
 
@@ -238,7 +240,7 @@ class _ServiceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            service.name,
+            service.title,
             style: const TextStyle(
               fontFamily: _font,
               fontWeight: FontWeight.w800,
@@ -262,7 +264,7 @@ class _ServiceCard extends StatelessWidget {
               const Icon(Icons.access_time, size: 14, color: kBlue),
               const SizedBox(width: 4),
               Text(
-                '${_time(service.from)} - ${_time(service.to)}',
+                '${_time(service.availableFrom)} - ${_time(service.availableTo)}',
                 style: const TextStyle(
                   fontFamily: _font,
                   fontSize: 11,
@@ -294,7 +296,7 @@ class _ServiceCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              _StatusChip(status: service.status),
+              _StatusChip(isActive: service.isActive),
             ],
           ),
         ],
@@ -304,13 +306,13 @@ class _ServiceCard extends StatelessWidget {
 }
 
 class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
+  const _StatusChip({required this.isActive});
 
-  final NurseServiceStatus status;
+  final bool isActive;
 
   @override
   Widget build(BuildContext context) {
-    final active = status == NurseServiceStatus.active;
+    final active = isActive;
     final fg = active ? const Color(0xFF1B8A4B) : const Color(0xFFB26A00);
     final bg = active ? const Color(0xFFE6F6EC) : const Color(0xFFFFF1DC);
 

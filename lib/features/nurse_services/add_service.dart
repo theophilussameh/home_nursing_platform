@@ -23,26 +23,27 @@ class AddServiceScreen extends StatefulWidget {
 
 class _AddServiceScreenState extends State<AddServiceScreen> {
   static const _font = 'Cairo';
-  static const _noExclusion = 'بدون استثناء';
+
   // أسبوع مصر: السبت أول يوم. الأسماء من arabic_format.dart
   static final _days = [
-    _noExclusion,
     arabicWeekdays[5], // السبت
     arabicWeekdays[6], // الأحد
     ...arabicWeekdays.sublist(0, 5), // الاثنين → الجمعة
   ];
 
   final _formKey = GlobalKey<FormState>();
-  final _nameCtrl = TextEditingController();
+  final _titleCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _toolsCtrl = TextEditingController();
   final _fromCtrl = TextEditingController();
   final _toCtrl = TextEditingController();
+  final _daysCtrl = TextEditingController();
 
   TimeOfDay? _from;
   TimeOfDay? _to;
-  String _excludedDay = _noExclusion;
+  String? _area;
+  List<String> _excluded = [];
   bool _saving = false;
 
   bool get _isEdit => widget.service != null;
@@ -52,26 +53,29 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
     super.initState();
     final s = widget.service;
     if (s != null) {
-      _nameCtrl.text = s.name;
+      _titleCtrl.text = s.title;
       _priceCtrl.text = arabicNumber(s.price);
       _descCtrl.text = s.description;
-      _toolsCtrl.text = s.toolsUsed;
-      _from = s.from;
-      _to = s.to;
-      _fromCtrl.text = _formatTime(s.from);
-      _toCtrl.text = _formatTime(s.to);
-      _excludedDay = s.excludedDay ?? _noExclusion;
+      _toolsCtrl.text = s.tools;
+      _area = s.area;
+      _from = s.availableFrom;
+      _to = s.availableTo;
+      _fromCtrl.text = _formatTime(s.availableFrom);
+      _toCtrl.text = _formatTime(s.availableTo);
+      _excluded = List.of(s.excludedDays);
+      _daysCtrl.text = _excluded.join('، ');
     }
   }
 
   @override
   void dispose() {
-    _nameCtrl.dispose();
+    _titleCtrl.dispose();
     _priceCtrl.dispose();
     _descCtrl.dispose();
     _toolsCtrl.dispose();
     _fromCtrl.dispose();
     _toCtrl.dispose();
+    _daysCtrl.dispose();
     super.dispose();
   }
 
@@ -103,20 +107,101 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
     });
   }
 
+  /// اختيار أكتر من يوم مستثنى (شيت فيه checkboxes).
+  Future<void> _pickDays() async {
+    final temp = Set<String>.of(_excluded);
+    final result = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(
+          builder: (ctx, setSheet) => SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'الأيام المستثناة',
+                    style: TextStyle(
+                      fontFamily: _font,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: kNavy,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'اختار الأيام اللي مش بتشتغل فيها (ممكن أكتر من يوم)',
+                    style: TextStyle(
+                      fontFamily: _font,
+                      fontSize: 12,
+                      color: kGrey,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final d in _days)
+                    CheckboxListTile(
+                      value: temp.contains(d),
+                      activeColor: kBlue,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(
+                        d,
+                        style: const TextStyle(
+                          fontFamily: _font,
+                          fontSize: 14,
+                          color: kNavy,
+                        ),
+                      ),
+                      onChanged: (v) => setSheet(() {
+                        v == true ? temp.add(d) : temp.remove(d);
+                      }),
+                    ),
+                  const SizedBox(height: 8),
+                  PrimaryButton(
+                    text: 'تأكيد',
+                    // بنرجّعهم بنفس ترتيب الأسبوع
+                    onPressed: () => Navigator.of(
+                      ctx,
+                    ).pop(_days.where(temp.contains).toList()),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (result == null) return;
+    setState(() {
+      _excluded = result;
+      _daysCtrl.text = result.join('، ');
+    });
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final price = _parsePrice(_priceCtrl.text)!;
+    final old = widget.service;
     final result = NurseService(
-      id: widget.service?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-      name: _nameCtrl.text.trim(),
-      price: price,
+      id: old?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      nurseId: old?.nurseId,
+      title: _titleCtrl.text.trim(),
+      price: _parsePrice(_priceCtrl.text)!,
       description: _descCtrl.text.trim(),
-      toolsUsed: _toolsCtrl.text.trim(),
-      from: _from!,
-      to: _to!,
-      excludedDay: _excludedDay == _noExclusion ? null : _excludedDay,
-      status: widget.service?.status ?? NurseServiceStatus.active,
+      tools: _toolsCtrl.text.trim(),
+      area: _area!,
+      availableFrom: _from!,
+      availableTo: _to!,
+      excludedDays: _excluded,
+      isActive: old?.isActive ?? true,
     );
 
     setState(() => _saving = true);
@@ -160,7 +245,7 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                         AppTextField(
                           label: 'اسم الخدمة',
                           hint: 'غيار جروح منزلي',
-                          controller: _nameCtrl,
+                          controller: _titleCtrl,
                           validator: (v) => (v == null || v.trim().isEmpty)
                               ? 'اكتب اسم الخدمة'
                               : null,
@@ -201,6 +286,15 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                           controller: _toolsCtrl,
                         ),
                         _gap,
+                        AppDropdownField(
+                          label: 'المنطقة',
+                          hint: 'اختار المنطقة',
+                          items: assiutAreas,
+                          value: _area,
+                          onChanged: (v) => setState(() => _area = v),
+                          validator: (v) => v == null ? 'اختار المنطقة' : null,
+                        ),
+                        _gap,
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -238,13 +332,17 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                           ],
                         ),
                         _gap,
-                        AppDropdownField(
+                        AppTextField(
                           label: 'الأيام المستثناة',
-                          hint: 'اختار اليوم',
-                          items: _days,
-                          value: _excludedDay,
-                          onChanged: (v) =>
-                              setState(() => _excludedDay = v ?? _noExclusion),
+                          hint: 'بدون استثناء',
+                          controller: _daysCtrl,
+                          readOnly: true,
+                          onTap: _pickDays,
+                          prefixIcon: const Icon(
+                            Icons.event_busy_outlined,
+                            color: kBlue,
+                            size: 20,
+                          ),
                         ),
                       ],
                     ),
@@ -259,7 +357,7 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                   onPressed: _saving ? null : _save,
                 ),
               ),
-             NurseBottomNav(
+              NurseBottomNav(
                 currentIndex: 0,
                 onTap: (i) {
                   // 0 = الرئيسية -> رجوع للهوم.
