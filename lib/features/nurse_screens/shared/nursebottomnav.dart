@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
 
 /// شريط التنقل السفلي لشاشات الممرض.
-/// 0 = الرئيسية، 1 = الطلبات.
+/// 0 = الرئيسية، 1 = الطلبات، 2 = الرسائل، 3 = حسابي.
 /// عشان تزوّد تاب جديد: ضيفه في [_items] وعالج الـ index بتاعه في onTap بتاع كل شاشة.
 class NurseBottomNav extends StatelessWidget {
   const NurseBottomNav({
@@ -26,6 +26,16 @@ class NurseBottomNav extends StatelessWidget {
       icon: Icons.assignment_outlined,
       activeIcon: Icons.assignment,
       label: 'الطلبات',
+    ),
+    _NavItem(
+      icon: Icons.chat_bubble_outline_rounded,
+      activeIcon: Icons.chat_bubble_rounded,
+      label: 'الرسائل',
+    ),
+    _NavItem(
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'حسابي',
     ),
   ];
 

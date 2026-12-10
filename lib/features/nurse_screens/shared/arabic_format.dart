@@ -13,6 +13,9 @@ const _weekdays = [
   'الأحد',
 ];
 
+/// أيام الأسبوع بالعربي، الاثنين أول يوم (زي DateTime.weekday - 1).
+const List<String> arabicWeekdays = _weekdays;
+
 const _months = [
   'يناير',
   'فبراير',
@@ -85,12 +88,15 @@ String arabicNumber(num value) {
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
-/// "٥:٣٠ م"
-String _formatTime(DateTime dt) {
-  final h12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-  final suffix = dt.hour < 12 ? 'ص' : 'م';
-  return toArabicDigits('$h12:${_two(dt.minute)}') + ' $suffix';
+/// "٥:٣٠ م" من ساعة (٠-٢٣) ودقيقة. بتتستخدم مع TimeOfDay كمان:
+/// formatClock(t.hour, t.minute)
+String formatClock(int hour, int minute) {
+  final h12 = hour % 12 == 0 ? 12 : hour % 12;
+  final suffix = hour < 12 ? 'ص' : 'م';
+  return toArabicDigits('$h12:${_two(minute)}') + ' $suffix';
 }
+
+String _formatTime(DateTime dt) => formatClock(dt.hour, dt.minute);
 
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
 import 'package:home_nursing_platform/features/nurse_screens/models/nurse_model.dart';
 import 'package:home_nursing_platform/features/offer_screens/screens/browse_request.dart';
+import 'package:home_nursing_platform/features/nurse_services/nurse_services_screen.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
 
@@ -54,6 +55,13 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
     );
   }
 
+  void _openMyServices() {
+    if (widget.onMyServices != null) return widget.onMyServices!();
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const MyServicesScreen()));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -96,7 +104,7 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
                         icon: Icons.add,
                         title: 'خدماتي',
                         subtitle: 'عرّف المرضى بالخدمات اللي بتقدمها',
-                        onTap: widget.onMyServices,
+                        onTap: _openMyServices,
                       ),
                       const SizedBox(height: 12),
                       _ActionCard(
