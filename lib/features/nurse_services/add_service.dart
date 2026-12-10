@@ -1,21 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
+import 'package:home_nursing_platform/features/nurse_services/repository/services_repository.dart';
 import 'package:home_nursing_platform/features/nurse_services/sharedwidget.dart';
 import 'package:home_nursing_platform/features/nurse_services/models/services_model.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
+import 'package:home_nursing_platform/features/offer_screens/exceptions/business_exception.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 /// شاشة (١٤ - إضافة خدمة) للممرض. بتشتغل كمان كشاشة "تعديل خدمة"
 /// لو مرّرت [service].
 ///
-/// لما المستخدم يدوس "حفظ الخدمة" بنرجّع الـ [NurseService] عن طريق
-/// Navigator.pop. TODO: هنا يتحط استدعاء الـ repo (add / update) قبل الـ pop.
+/// لما المستخدم يدوس "حفظ الخدمة" بنحفظ في الداتا بيز عن طريق
+/// [NurseServiceRepository] (إضافة أو تعديل حسب الوضع)، وبعدها بنرجّع
+/// الـ [NurseService] المحفوظ (بالـ id الحقيقي) عن طريق Navigator.pop.
+/// لو الحفظ فشل بنفضل في الشاشة ونعرض الرسالة.
 class AddServiceScreen extends StatefulWidget {
-  const AddServiceScreen({super.key, this.service});
+  const AddServiceScreen({super.key, this.service, this.nurseId});
 
   /// لو موجودة = وضع التعديل.
   final NurseService? service;
+
+  /// رقم الممرض الحالي (auth.uid). لو مش متمرر بنقراه من الجلسة.
+  final String? nurseId;
 
   @override
   State<AddServiceScreen> createState() => _AddServiceScreenState();
@@ -30,6 +38,8 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
     arabicWeekdays[6], // الأحد
     ...arabicWeekdays.sublist(0, 5), // الاثنين → الجمعة
   ];
+
+  final _repo = NurseServiceRepository();
 
   final _formKey = GlobalKey<FormState>();
   final _titleCtrl = TextEditingController();
@@ -47,6 +57,9 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
   bool _saving = false;
 
   bool get _isEdit => widget.service != null;
+
+  String get _nurseId =>
+      widget.nurseId ?? Supabase.instance.client.auth.currentUser?.id ?? '';
 
   @override
   void initState() {
@@ -83,12 +96,20 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
 
   int _minutes(TimeOfDay t) => t.hour * 60 + t.minute;
 
+  void _toast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg, style: const TextStyle(fontFamily: _font)),
+      ),
+    );
+  }
+
   /// بيحوّل نص السعر (بأرقام عربي/إنجليزي) لرقم، أو null لو مش صحيح.
   num? _parsePrice(String? text) {
-    final clean = fromArabicDigits((text ?? '').trim())
-        .replaceAll('٬', '')
-        .replaceAll(',', '')
-        .replaceAll('٫', '.');
+    final clean = fromArabicDigits(
+      (text ?? '').trim(),
+    ).replaceAll('٬', '').replaceAll(',', '').replaceAll('٫', '.');
     return num.tryParse(clean);
   }
 
@@ -187,12 +208,14 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || !_formKey.currentState!.validate()) return;
 
     final old = widget.service;
-    final result = NurseService(
-      id: old?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-      nurseId: old?.nurseId,
+
+    // الـ id بيتولد في الداتا بيز، فبنبعت '' في وضع الإضافة.
+    final draft = NurseService(
+      id: old?.id ?? '',
+      nurseId: _nurseId,
       title: _titleCtrl.text.trim(),
       price: _parsePrice(_priceCtrl.text)!,
       description: _descCtrl.text.trim(),
@@ -205,10 +228,36 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
     );
 
     setState(() => _saving = true);
-    // TODO: await repo.addService(result) / repo.updateService(result)
+    try {
+      final saved = old == null
+          ? await _repo.createNurseService(nurseId: _nurseId, service: draft)
+          : await _repo.updateNurseService(
+              serviceId: old.id,
+              nurseId: _nurseId,
+              title: draft.title,
+              price: draft.price,
+              description: draft.description,
+              tools: draft.tools,
+              area: draft.area,
+              availableFrom: draft.availableFrom,
+              availableTo: draft.availableTo,
+              excludedDays: draft.excludedDays,
+            );
+
+      if (!mounted) return;
+      _toast(old == null ? 'تمت إضافة الخدمة' : 'تم حفظ التعديلات');
+      Navigator.of(context).pop(saved);
+    } on BusinessException catch (e) {
+      _fail(e.message);
+    } catch (_) {
+      _fail('حصلت مشكلة، حاول تاني');
+    }
+  }
+
+  void _fail(String message) {
     if (!mounted) return;
     setState(() => _saving = false);
-    Navigator.of(context).pop(result);
+    _toast(message);
   }
 
   // ───────────────────────── UI ─────────────────────────

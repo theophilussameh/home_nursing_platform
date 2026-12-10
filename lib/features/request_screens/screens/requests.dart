@@ -90,6 +90,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
   /// switch على الـ enum من غير default: Dart هيحذّرك لو ضفتي حالة جديدة ونسيتيها.
   String _statusLabel(RequestStatus status) => switch (status) {
+    RequestStatus.pendingNurse => 'في انتظار رد الممرض',
     RequestStatus.open => 'مفتوح',
     RequestStatus.inProgress => 'تم قبول عرض',
     RequestStatus.arrived => 'الممرض وصل',
