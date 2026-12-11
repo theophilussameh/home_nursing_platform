@@ -66,7 +66,7 @@ class Offer {
   final OfferStatus status;
   final DateTime createdAt;
 
-  /// موجود في نتيجة getOffersForRequest بس
+  /// موجود في نتيجة getOffersForRequest بسب
   final OfferNurse? nurse;
 
   bool get isPending => status == OfferStatus.pending;

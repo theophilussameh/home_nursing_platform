@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/colors/colors.dart';
 import '../models/patient_model.dart';
 import '../../request_screens/screens/requests.dart';
-
+import '../screens/patient_profile.dart';
 class PatientBottomBar extends StatelessWidget {
   const PatientBottomBar({
     super.key,
@@ -25,6 +25,12 @@ class PatientBottomBar extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => RequestsScreen(patient: patient)),
+        );
+        break;
+      case 3:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => PatientProfileScreen(patient: patient)),
         );
         break;
       default:

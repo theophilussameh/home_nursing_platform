@@ -5,6 +5,7 @@ import '../models/patient_model.dart';
 import '../../request_screens/screens/make_post.dart';
 import '../../request_screens/screens/requests.dart';
 import '../shared_widgets/patient_bottom_bar.dart';
+import '../../urgent_request_screens/screens/urgent_request.dart';
 class MainPatientScreen extends StatelessWidget {
   const MainPatientScreen({super.key, required this.patient});
 
@@ -115,7 +116,10 @@ class MainPatientScreen extends StatelessWidget {
                   title: 'طلب تمريض مستعجل',
                   subtitle: 'للتواصل مع ممرض بشكل عاجل وقريب من مكانك',
                   onTap: () {
-                    // TODO: صفحة الطلب المستعجل
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => UrgentRequestScreen(patient: patient)),
+                    );
                   },
                 ),
                 const SizedBox(height: 12),
@@ -133,7 +137,7 @@ class MainPatientScreen extends StatelessWidget {
                   title: 'الدعم الفني',
                   subtitle: 'فريق رعاية معاكي في كل خطوة',
                   onTap: () {
-                    // TODO: صفحة الدعم الفني
+                    // TODO : صفحة الدعم الفني
                   },
                 ),
               ],

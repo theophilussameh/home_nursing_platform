@@ -10,7 +10,7 @@ import '../../offer_screens/repositories/offer_repository.dart';
 import '../../offer_screens/exceptions/business_exception.dart';
 import '../../patient_screens/shared_widgets/custom_widget.dart';
 import '../repositories/request_repository.dart';
-
+import '../../patient_screens/screens/visit_address.dart';
 class OffersScreen extends StatefulWidget {
   const OffersScreen({super.key, required this.patient, required this.request});
 
@@ -25,7 +25,7 @@ class _OffersScreenState extends State<OffersScreen> {
   final _offerRepo = OfferRepository();
   final _requestRepo = RequestRepository();
 
-  /// نسخة محلية من الطلب، عشان تتحدّث بعد قبول عرض أو حفظ العنوان التفصيلي.
+
   late PatientRequest _request;
 
   List<Offer> _offers = [];
@@ -33,7 +33,6 @@ class _OffersScreenState extends State<OffersScreen> {
   bool _error = false;
   bool _savingAddress = false;
 
-  /// رقم العرض اللي بيتنفّذ عليه قبول/رفض دلوقتي (عشان نقفل الأزرار).
   String? _busyOfferId;
 
   /// كود الوصول بعد قبول العرض (4 أرقام). بيفضل متاح طول ما الشاشة مفتوحة.
@@ -59,6 +58,7 @@ class _OffersScreenState extends State<OffersScreen> {
 
     try {
       final offers = await _offerRepo.getOffersForRequest(widget.request.id);
+      await _syncRequest();
       if (!mounted) return;
       setState(() {
         _offers = offers;
@@ -78,6 +78,8 @@ class _OffersScreenState extends State<OffersScreen> {
 
   String _errorText(Object e) =>
       e is BusinessException ? e.message : 'حصل خطأ، حاولي تاني';
+
+  String? _errorDetails;
 
   Future<bool> _confirm({
     required String title,
@@ -133,8 +135,14 @@ class _OffersScreenState extends State<OffersScreen> {
       });
       await _showArrivalCodeDialog(result.arrivalCode);
       if (mounted) await _load(silent: true);
-    } catch (e) {
-      _showMessage(_errorText(e));
+    } catch (e, st) {
+      debugPrint('OffersScreen._load failed: $e\n$st');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = true;
+        _errorDetails = e.toString();
+      });
     } finally {
       if (mounted) setState(() => _busyOfferId = null);
     }
@@ -164,7 +172,33 @@ class _OffersScreenState extends State<OffersScreen> {
       if (mounted) setState(() => _busyOfferId = null);
     }
   }
+  /// بتحدّث حالة الطلب، وبتجيب كود الوصول طول ما الطلب in_progress.
+  /// لما الممرض يدخل الكود الطلب بيبقى arrived والكود بيختفي.
+  Future<void> _syncRequest() async {
+    try {
+      final all = await _requestRepo.getPatientRequests(widget.patient.id);
+      for (final r in all) {
+        if (r.id == widget.request.id) {
+          _request = r;
+          break;
+        }
+      }
+    } catch (e) {
+      debugPrint('OffersScreen._syncRequest failed: $e');
+    }
 
+    if (_request.status != RequestStatus.inProgress) {
+      _arrivalCode = null;
+      return;
+    }
+    if (_arrivalCode != null) return;
+
+    try {
+      _arrivalCode = await _requestRepo.getArrivalCode(_request.id);
+    } catch (e) {
+      debugPrint('OffersScreen.getArrivalCode failed: $e');
+    }
+  }
   Future<void> _showArrivalCodeDialog(String code) {
     return showDialog<void>(
       context: context,
@@ -198,19 +232,28 @@ class _OffersScreenState extends State<OffersScreen> {
       ),
     );
   }
-
+  /// اسم الممرض اللي اتقبل عرضه (للصفحة الجديدة).
+  String get _acceptedNurseName {
+    for (final o in _offers) {
+      if (o.status == OfferStatus.accepted) {
+        return o.nurse?.fullName ?? 'الممرض';
+      }
+    }
+    return 'الممرض';
+  }
   /// بتفتح شيت لكتابة العنوان التفصيلي وبتحفظه (إضافة أو تعديل).
   Future<void> _editAddress() async {
     if (_savingAddress) return;
 
-    final address = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    final address = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VisitAddressScreen(
+          request: _request,
+          nurseName: _acceptedNurseName,
+          currentAddress: _request.detailedAddress,
+        ),
       ),
-      builder: (_) => _AddressSheet(initial: _request.detailedAddress),
     );
     if (address == null || !mounted) return;
 
@@ -419,7 +462,7 @@ class _OffersScreenState extends State<OffersScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'قوليه للممرض لما يوصل عندك.',
+            'قول للممرض لما يوصل عندك.',
             style: TextStyle(fontSize: 12, color: kGrey),
           ),
         ],
@@ -460,7 +503,7 @@ class _OffersScreenState extends State<OffersScreen> {
           const SizedBox(height: 8),
           Text(
             address ??
-                'تم قبول عرض على طلبك. أضيفي عنوانك بالتفصيل (الشارع، رقم العمارة، الشقة) علشان الممرض يوصلك.',
+                'تم قبول عرض على طلبك. أضيف عنوانك بالتفصيل (الشارع، رقم العمارة، الشقة) علشان الممرض يوصلك.',
             style: TextStyle(
               fontSize: 12.5,
               color: address == null ? kGrey : kNavy,
@@ -559,7 +602,7 @@ class _OffersScreenState extends State<OffersScreen> {
           SizedBox(width: 10),
           Expanded(
             child: Text(
-              'السعر لا يشمل رسوم المنصة. بعد قبول العرض وتأكيد الممرض، تقدري تشاركي عنوانك بالتفصيل.',
+              'السعر لا يشمل رسوم المنصة. بعد قبول العرض وتأكيد الممرض، تقدر تشارك عنوانك بالتفصيل.',
               style: TextStyle(fontSize: 12.5, color: kGrey, height: 1.6),
             ),
           ),
@@ -591,6 +634,12 @@ class _OffersScreenState extends State<OffersScreen> {
               ),
             ),
           ),
+        ),
+        const SizedBox(height: 12),
+        SelectableText(
+          _errorDetails ?? '',
+          textDirection: TextDirection.ltr,
+          style: const TextStyle(fontSize: 11, color: kGrey),
         ),
       ],
     );
@@ -889,8 +938,8 @@ class _AddressSheetState extends State<_AddressSheet> {
   }
 
   String? _validate(String? value) {
-    if (value == null || value.trim().isEmpty) return 'اكتبي العنوان التفصيلي';
-    if (value.trim().length < 5) return 'اكتبي عنوان أوضح';
+    if (value == null || value.trim().isEmpty) return 'اكتب العنوان التفصيلي';
+    if (value.trim().length < 5) return 'اكتب عنوان أوضح';
     return null;
   }
 
