@@ -4,19 +4,21 @@ import 'package:home_nursing_platform/features/request_screens/screens/arabic_fo
 import '../../../core/colors/colors.dart';
 import '../../patient_screens/shared_widgets/custom_widget.dart';
 import '../../request_screens/models/request_model.dart';
-
+import '../models/visit_address_model.dart';
 class VisitAddressScreen extends StatefulWidget {
   const VisitAddressScreen({
     super.key,
-    required this.request,
+    this.request,
+    this.requestTitle,
     required this.nurseName,
     this.currentAddress,
   });
 
-  final PatientRequest request;
+  final PatientRequest? request;
+
+  final String? requestTitle;
 
   final String nurseName;
-
   final String? currentAddress;
 
   @override
@@ -25,18 +27,21 @@ class VisitAddressScreen extends StatefulWidget {
 
 class _VisitAddressScreenState extends State<VisitAddressScreen> {
   final _formKey = GlobalKey<FormState>();
+  static const _governorate = 'أسيوط';
 
+  final _center = TextEditingController();
   final _street = TextEditingController();
   final _building = TextEditingController();
-  final _floorApartment = TextEditingController();
+  final _floor = TextEditingController();
   final _landmark = TextEditingController();
   final _instructions = TextEditingController();
 
   @override
   void dispose() {
+    _center.dispose();
     _street.dispose();
     _building.dispose();
-    _floorApartment.dispose();
+    _floor.dispose();
     _landmark.dispose();
     _instructions.dispose();
     super.dispose();
@@ -48,10 +53,10 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
 
   String get _requestLine {
     final r = widget.request;
+    if (r == null) return widget.requestTitle ?? '';
     final when = r.scheduledAt;
     return [
-      'طلب #${_shortId(r.id)}',
-      r.title,
+      'طلب : ${r.title}',
       if (when != null) formatDayAndTime(when),
     ].join(' · ');
   }
@@ -59,22 +64,27 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
   String? _required(String? value, String message) =>
       (value == null || value.trim().isEmpty) ? message : null;
 
-  String _composeAddress() {
-    final lines = <String>[
-      '${_street.text.trim()}، عمارة ${_building.text.trim()}',
-      _floorApartment.text.trim(),
-      if (_landmark.text.trim().isNotEmpty)
-        'علامة مميزة: ${_landmark.text.trim()}',
-      if (_instructions.text.trim().isNotEmpty)
-        'تعليمات الوصول: ${_instructions.text.trim()}',
-    ];
-    return lines.join('\n');
-  }
-
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.pop(context, _composeAddress());
+
+    final landmark = _landmark.text.trim();
+    final instructions = _instructions.text.trim();
+
+    Navigator.pop(
+      context,
+      VisitAddress(
+        governorate: _governorate,
+        center: _center.text.trim(),
+        street: _street.text.trim(),
+        building: _building.text.trim(),
+        floor: _floor.text.trim(),
+        landmark: landmark.isEmpty ? null : landmark,
+        instructions: instructions.isEmpty ? null : instructions,
+      ),
+    );
   }
+
+
 
   // ───────────── ui ─────────────
 
@@ -211,7 +221,7 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
     );
   }
 
-  Widget _buildCityField() {
+  Widget _buildGovernorateField() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -220,9 +230,9 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: kBorder),
       ),
-      child: Text(
-        widget.request.cityAndDistrict,
-        style: const TextStyle(fontSize: 14, color: kNavy),
+      child: const Text(
+        _governorate,
+        style: TextStyle(fontSize: 14, color: kNavy),
       ),
     );
   }
@@ -245,11 +255,13 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
               color: kNavy,
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            _requestLine,
-            style: const TextStyle(fontSize: 11.5, color: kGrey),
-          ),
+          if (_requestLine.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              _requestLine,
+              style: const TextStyle(fontSize: 11.5, color: kGrey),
+            ),
+          ],
           const SizedBox(height: 14),
           _buildInfoBox(),
           if (saved != null && saved.isNotEmpty) ...[
@@ -258,8 +270,18 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
           ],
           const SizedBox(height: 16),
 
-          _label('المدينة والمنطقة'),
-          _buildCityField(),
+          _label('المحافظة'),
+          _buildGovernorateField(),
+          const SizedBox(height: 14),
+
+          _label('المركز'),
+          TextFormField(
+            controller: _center,
+            textInputAction: TextInputAction.next,
+            validator: (v) => _required(v, 'اكتبي اسم المركز'),
+            style: const TextStyle(fontSize: 14, color: kNavy),
+            decoration: appInputDecoration('.....'),
+          ),
           const SizedBox(height: 14),
 
           _label('الشارع'),
@@ -268,7 +290,7 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
             textInputAction: TextInputAction.next,
             validator: (v) => _required(v, 'اكتبي اسم الشارع'),
             style: const TextStyle(fontSize: 14, color: kNavy),
-            decoration: appInputDecoration('مثال: شارع الجمهورية'),
+            decoration: appInputDecoration('.....'),
           ),
           const SizedBox(height: 14),
 
@@ -285,7 +307,7 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
                       textInputAction: TextInputAction.next,
                       validator: (v) => _required(v, 'اكتبي رقم العمارة'),
                       style: const TextStyle(fontSize: 14, color: kNavy),
-                      decoration: appInputDecoration('مثال: 12'),
+                      decoration: appInputDecoration('.....'),
                     ),
                   ],
                 ),
@@ -295,13 +317,13 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _label('الدور والشقة'),
+                    _label('الدور'),
                     TextFormField(
-                      controller: _floorApartment,
+                      controller: _floor,
                       textInputAction: TextInputAction.next,
-                      validator: (v) => _required(v, 'اكتبي الدور والشقة'),
+                      validator: (v) => _required(v, 'اكتبي الدور'),
                       style: const TextStyle(fontSize: 14, color: kNavy),
-                      decoration: appInputDecoration('الدور 2 · شقة 4'),
+                      decoration: appInputDecoration('.....'),
                     ),
                   ],
                 ),
@@ -315,7 +337,7 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
             controller: _landmark,
             textInputAction: TextInputAction.next,
             style: const TextStyle(fontSize: 14, color: kNavy),
-            decoration: appInputDecoration('مثال: بجوار صيدلية الحي'),
+            decoration: appInputDecoration('.....'),
           ),
           const SizedBox(height: 14),
 
@@ -328,7 +350,8 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
             maxLines: 4,
             style: const TextStyle(fontSize: 14, color: kNavy),
             decoration: appInputDecoration(
-              'مثال: اتصل عند الوصول، مدخل العمارة من الشارع الرئيسي.',
+              '.....',
+
             ),
           ),
         ],
@@ -367,7 +390,6 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      // الزرار جوه الـ body علشان يطلع فوق الكيبورد.
       body: SafeArea(
         bottom: false,
         child: Center(

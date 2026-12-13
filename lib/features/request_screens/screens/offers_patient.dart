@@ -11,6 +11,7 @@ import '../../offer_screens/exceptions/business_exception.dart';
 import '../../patient_screens/shared_widgets/custom_widget.dart';
 import '../repositories/request_repository.dart';
 import '../../patient_screens/screens/visit_address.dart';
+import '../../patient_screens/models/visit_address_model.dart';
 class OffersScreen extends StatefulWidget {
   const OffersScreen({super.key, required this.patient, required this.request});
 
@@ -187,7 +188,8 @@ class _OffersScreenState extends State<OffersScreen> {
       debugPrint('OffersScreen._syncRequest failed: $e');
     }
 
-    if (_request.status != RequestStatus.inProgress) {
+    if (_request.status != RequestStatus.inProgress &&
+        _request.status != RequestStatus.arrived) {
       _arrivalCode = null;
       return;
     }
@@ -195,6 +197,7 @@ class _OffersScreenState extends State<OffersScreen> {
 
     try {
       _arrivalCode = await _requestRepo.getArrivalCode(_request.id);
+
     } catch (e) {
       debugPrint('OffersScreen.getArrivalCode failed: $e');
     }
@@ -245,7 +248,7 @@ class _OffersScreenState extends State<OffersScreen> {
   Future<void> _editAddress() async {
     if (_savingAddress) return;
 
-    final address = await Navigator.push<String>(
+    final address = await Navigator.push<VisitAddress>(
       context,
       MaterialPageRoute(
         builder: (_) => VisitAddressScreen(
@@ -261,7 +264,7 @@ class _OffersScreenState extends State<OffersScreen> {
     try {
       final updated = await _requestRepo.addDetailedAddress(
         requestId: _request.id,
-        detailedAddress: address,
+        detailedAddress: address.asText,
       );
       if (!mounted) return;
       setState(() => _request = updated);
@@ -430,7 +433,6 @@ class _OffersScreenState extends State<OffersScreen> {
     );
   }
 
-  /// كارت كود الوصول: بيظهر بعد قبول عرض (طول ما الشاشة مفتوحة).
   Widget _buildArrivalCodeCard(String code) {
     return Container(
       width: double.infinity,
@@ -662,7 +664,9 @@ class _OffersScreenState extends State<OffersScreen> {
         children: [
           _buildSummaryCard(),
           const SizedBox(height: 16),
-          if (code != null && _request.status == RequestStatus.inProgress) ...[
+          if (code != null &&
+              (_request.status == RequestStatus.inProgress ||
+                  _request.status == RequestStatus.arrived)) ...[
             _buildArrivalCodeCard(code),
             const SizedBox(height: 16),
           ],
@@ -912,89 +916,6 @@ class _OfferCard extends StatelessWidget {
           const SizedBox(height: 14),
           _buildActions(),
         ],
-      ),
-    );
-  }
-}
-
-/// شيت كتابة العنوان التفصيلي. بيرجّع النص (بعد trim) أو null لو اتقفل.
-class _AddressSheet extends StatefulWidget {
-  const _AddressSheet({this.initial});
-
-  final String? initial;
-
-  @override
-  State<_AddressSheet> createState() => _AddressSheetState();
-}
-
-class _AddressSheetState extends State<_AddressSheet> {
-  final _formKey = GlobalKey<FormState>();
-  late final _controller = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  String? _validate(String? value) {
-    if (value == null || value.trim().isEmpty) return 'اكتب العنوان التفصيلي';
-    if (value.trim().length < 5) return 'اكتب عنوان أوضح';
-    return null;
-  }
-
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    Navigator.pop(context, _controller.text.trim());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      // بيرفع الشيت فوق الكيبورد.
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'العنوان التفصيلي',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: kNavy,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'هيظهر للممرض اللي اتقبل عرضه بس.',
-                style: TextStyle(fontSize: 12.5, color: kGrey),
-              ),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _controller,
-                validator: _validate,
-                keyboardType: TextInputType.multiline,
-                textInputAction: TextInputAction.newline,
-                minLines: 3,
-                maxLines: 4,
-                autofocus: true,
-                style: const TextStyle(fontSize: 14, color: kNavy),
-                decoration: appInputDecoration(
-                  'مثال: شارع الجمهورية، عمارة 12، الدور 3، شقة 7',
-                ),
-              ),
-              const SizedBox(height: 16),
-              PrimaryButton(text: 'حفظ العنوان', onPressed: _submit),
-            ],
-          ),
-        ),
       ),
     );
   }
