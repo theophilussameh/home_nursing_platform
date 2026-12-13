@@ -95,6 +95,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
     RequestStatus.inProgress => 'تم قبول عرض',
     RequestStatus.arrived => 'الممرض وصل',
     RequestStatus.completed => 'مكتمل',
+
     RequestStatus.cancelled => 'ملغي',
   };
 
