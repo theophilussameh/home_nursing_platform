@@ -5,13 +5,10 @@ import '../../patient_screens/models/patient_model.dart';
 import '../../patient_screens/shared_widgets/custom_widget.dart';
 import '../../nurse_services/models/services_model.dart';
 import 'urgent_request.dart';
-import '../../request_screens/screens/requests.dart';
 import '../../request_screens/repositories/request_repository.dart';
 import '../../offer_screens/exceptions/business_exception.dart';
 import '../../patient_screens/shared_widgets/date_time_urgent_request.dart';
-import '../../request_screens/repositories/request_repository.dart';
 import '../../request_screens/screens/urgent_request_details.dart';
-import '../../offer_screens/exceptions/business_exception.dart';
 // ───────────── السعر النهائي (موقوف مؤقتاً لحد ما نتأكد منه) ─────────────
 /*
 /// مصاريف المواصلات.
@@ -315,7 +312,8 @@ class RequestDetailsScreen extends StatelessWidget {
                       _infoCard(
                         title: 'السعر:',
                         trailing: formatServicePrice(service.price),
-                        body: 'هذا السعر لا يشمل الأدوات والمواصلات حسب المنطقة.',
+                        body:
+                            'هذا السعر لا يشمل الأدوات والمواصلات حسب المنطقة.',
                       ),
                       const SizedBox(height: 12),
                       _infoCard(
