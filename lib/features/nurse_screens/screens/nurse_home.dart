@@ -5,6 +5,7 @@ import 'package:home_nursing_platform/features/offer_screens/screens/browse_requ
 import 'package:home_nursing_platform/features/nurse_services/nurse_services_screen.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
+import 'package:home_nursing_platform/features/nurse_services/offers_on_services.dart';
 
 /// الصفحة الرئيسية للممرض.
 /// البيانات من موديل [Nurse] (full_name, gender, city, status).
@@ -18,7 +19,7 @@ class NurseHomeScreen extends StatefulWidget {
     this.onBrowseRequests,
     this.onMyServices,
     this.onPreviousWork,
-    this.onSupport,
+    this.onOffersOnServices,
     this.onBalance,
   });
 
@@ -29,8 +30,9 @@ class NurseHomeScreen extends StatefulWidget {
   final VoidCallback? onBrowseRequests;
   final VoidCallback? onMyServices;
   final VoidCallback? onPreviousWork;
-  final VoidCallback? onSupport;
+  final VoidCallback? onOffersOnServices;
   final VoidCallback? onBalance;
+  
 
   @override
   State<NurseHomeScreen> createState() => _NurseHomeScreenState();
@@ -60,6 +62,14 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
     Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const MyServicesScreen()));
+  }
+  void _openOffersOnServices() {
+    if (widget.onOffersOnServices != null) return widget.onOffersOnServices!();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ServiceOffersScreen(nurseId: widget.nurse.id),
+      ),
+    );
   }
 
   @override
@@ -108,17 +118,17 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
                       ),
                       const SizedBox(height: 12),
                       _ActionCard(
-                        icon: Icons.history,
-                        title: 'أعمالي السابقة',
-                        subtitle: 'زياراتك المكتملة وتقييمات المرضى',
-                        onTap: widget.onPreviousWork,
+                        icon: Icons.notifications,
+                        title: 'العروض على خدماتي',
+                        subtitle: 'الخدمات التي يطلبها المرضى ',
+                        onTap:_openOffersOnServices,
                       ),
                       const SizedBox(height: 12),
                       _ActionCard(
-                        icon: Icons.headset_mic_outlined,
-                        title: 'الدعم الفني',
-                        subtitle: 'فريق رعاية معاك في كل خطوة',
-                        onTap: widget.onSupport,
+                        icon:Icons.history,
+                        title: 'اعمالي السابقة',
+                        subtitle: 'زياراتك المكتملة وتقييمات المرضى',
+                        onTap: widget.onPreviousWork,
                       ),
                     ],
                   ),

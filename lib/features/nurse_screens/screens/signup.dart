@@ -49,13 +49,21 @@ class _NurseSignupScreenState extends State<NurseSignupScreen> {
 
   // TODO: replace with data from your backend
   // الصيغة: "المدينة - المنطقة" (بتتقسم لـ city و district وقت الحفظ)
-  static const _cities = [
-    'أسيوط - شارع الجمهورية',
-    'أسيوط - الوليدية',
-    'القاهرة - مدينة نصر',
-    'الجيزة - الدقي',
-    'الإسكندرية - سموحة',
-  ];
+ static const _cities = [
+  'حي شرق أسيوط',
+  'حي غرب أسيوط',
+  'مركز أسيوط',
+  'ديروط',
+  'القوصية',
+  'منفلوط',
+  'أبنوب',
+  'الفتح',
+  'ساحل سليم',
+  'البداري',
+  'صدفا',
+  'أبو تيج',
+  'الغنايم',
+];
 
   @override
   void dispose() {
