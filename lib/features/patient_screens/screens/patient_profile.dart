@@ -5,6 +5,8 @@ import 'package:home_nursing_platform/core/colors/colors.dart';
 import '../../patient_screens/shared_widgets/custom_widget.dart';
 import 'package:home_nursing_platform/features/patient_screens/shared_widgets/patient_bottom_bar.dart';
 import 'edit_pprofile.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../starting_screens/login_screen.dart';
 class PatientProfileScreen extends StatefulWidget {
   const PatientProfileScreen({super.key, required this.patient});
 
@@ -15,7 +17,48 @@ class PatientProfileScreen extends StatefulWidget {
 }
 class _PatientProfileScreenState extends State<PatientProfileScreen>{
   late Patient _patient = widget.patient;
+  Future<void> _logout() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تسجيل الخروج'),
+        content: const Text('متأكدة إنك عايزة تسجلي خروج؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('رجوع'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'تسجيل الخروج',
+              style: TextStyle(
+                color: Color(0xFFD64545),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
 
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      await Supabase.instance.client.auth.signOut();
+      navigator.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+            (route) => false,
+      );
+    } catch (e) {
+      debugPrint('Logout failed: $e');
+      messenger.showSnackBar(
+        const SnackBar(content: Text('حصل خطأ أثناء تسجيل الخروج، حاولي تاني')),
+      );
+    }
+  }
   Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -158,7 +201,27 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
       ),
     );
   }
-
+  Widget _buildLogoutButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: OutlinedButton.icon(
+        onPressed: _logout,
+        icon: const Icon(Icons.logout, size: 20),
+        label: const Text(
+          'تسجيل الخروج',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFFD64545),
+          side: const BorderSide(color: Color(0xFFD64545), width: 1.2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
+  }
   Widget _buildEditButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
@@ -207,6 +270,8 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
                     _buildPrivacyNote(),
                     const SizedBox(height: 20),
                     _buildEditButton(context),
+                    const SizedBox(height: 12),
+                    _buildLogoutButton(),
                   ],
                 ),
               ),

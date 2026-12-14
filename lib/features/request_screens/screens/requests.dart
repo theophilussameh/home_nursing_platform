@@ -10,7 +10,7 @@ import '../../patient_screens/shared_widgets/custom_widget.dart';
 import '../../patient_screens/shared_widgets/patient_bottom_bar.dart';
 import 'make_post.dart';
 import 'offers_patient.dart';
-
+import 'urgent_request_details.dart';
 class RequestsScreen extends StatefulWidget {
   const RequestsScreen({super.key, required this.patient});
 
@@ -76,6 +76,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
   /// عدد العروض اللي وصلت على الطلب (لو حصل خطأ بنعتبره صفر).
   Future<int> _offersCount(PatientRequest request) async {
+    if (request.isDirectBooking) return 0;
     try {
       final offers = await _offerRepo.getOffersForRequest(request.id);
       return offers.length;
@@ -100,15 +101,14 @@ class _RequestsScreenState extends State<RequestsScreen> {
   };
 
   String _chipText(_RequestItem item) {
-    final status = item.request.status;
-    if (status == RequestStatus.open) {
+    final r = item.request;
+    if (r.isDirectBooking) return _statusLabel(r.status);
+    if (r.status == RequestStatus.open) {
       return item.offersCount > 0 ? 'وصلت عروض' : 'في انتظار العروض';
     }
-    return _statusLabel(status);
+    return _statusLabel(r.status);
   }
 
-  /// مثال: طلب #abc123 · اليوم، 9:30 م · 250 ج.م
-  /// (الموعد والسعر بيظهروا بس لو موجودين على الطلب).
   String _subtitle(PatientRequest r) {
     return [
       'طلب #${_shortId(r.id)}',
@@ -128,6 +128,17 @@ class _RequestsScreenState extends State<RequestsScreen> {
         : '$n عرض وصلوا ليكي';
     return '$what · راجعي العروض';
   }
+  String _cardLine(_RequestItem item) {
+    final r = item.request;
+    if (r.isDirectBooking) {
+      return switch (r.status) {
+        RequestStatus.pendingNurse => 'في انتظار موافقة الممرض',
+        RequestStatus.inProgress => 'الممرض قبل · أضيفي عنوانك',
+        _ => _statusLabel(r.status),
+      };
+    }
+    return _offersLine(item.offersCount);
+  }
 
   // ───────────── Actions ─────────────
 
@@ -144,8 +155,12 @@ class _RequestsScreenState extends State<RequestsScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            OffersScreen(patient: widget.patient, request: item.request),
+        builder: (_) => item.request.isDirectBooking
+            ? DirectRequestDetailsScreen(
+          patient: widget.patient,
+          request: item.request,
+        )
+            : OffersScreen(patient: widget.patient, request: item.request),
       ),
     );
   }
@@ -253,15 +268,16 @@ class _RequestsScreenState extends State<RequestsScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
               itemCount: _items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (_, i) {
                 final item = _items[i];
                 return _RequestCard(
                   title: item.request.title,
                   chipText: _chipText(item),
                   subtitle: _subtitle(item.request),
-                  offersLine: _offersLine(item.offersCount),
-                  hasOffers: item.offersCount > 0,
+                  offersLine: _cardLine(item),
+                  hasOffers:
+                  item.offersCount > 0 || item.request.isDirectBooking,
                   onTap: () => _openRequest(item),
                 );
               },

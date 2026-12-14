@@ -5,7 +5,13 @@ import '../../patient_screens/models/patient_model.dart';
 import '../../patient_screens/shared_widgets/custom_widget.dart';
 import '../../nurse_services/models/services_model.dart';
 import 'urgent_request.dart';
-
+import '../../request_screens/screens/requests.dart';
+import '../../request_screens/repositories/request_repository.dart';
+import '../../offer_screens/exceptions/business_exception.dart';
+import '../../patient_screens/shared_widgets/date_time_urgent_request.dart';
+import '../../request_screens/repositories/request_repository.dart';
+import '../../request_screens/screens/urgent_request_details.dart';
+import '../../offer_screens/exceptions/business_exception.dart';
 // ───────────── السعر النهائي (موقوف مؤقتاً لحد ما نتأكد منه) ─────────────
 /*
 /// مصاريف المواصلات.
@@ -29,13 +35,35 @@ class RequestDetailsScreen extends StatelessWidget {
 
   // double get _finalPrice => service.price + _kTransportFee + _kPlatformFee;
 
-  void _requestService(BuildContext context) {
-    // TODO: خطوة طلب الخدمة (تأكيد العنوان والموعد وإرسال الطلب).
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('خطوة طلب الخدمة هتتضاف قريب')),
-    );
-  }
+  Future<void> _requestService(BuildContext context) async {
+    final when = await showScheduleSheet(context);
+    if (when == null || !context.mounted) return;
 
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    try {
+      final request = await RequestRepository().createDirectServiceRequest(
+        patientId: patient.id,
+        serviceId: service.id,
+        cityAndDistrict: patient.cityAndDistrict,
+        scheduledDate: when,
+        scheduledTime: TimeOfDay.fromDateTime(when),
+      );
+      navigator.pushReplacement(
+        MaterialPageRoute(
+          builder: (_) =>
+              DirectRequestDetailsScreen(patient: patient, request: request),
+        ),
+      );
+    } on BusinessException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('حصل خطأ أثناء إرسال الطلب، حاولي تاني')),
+      );
+    }
+  }
   // ───────────── ui ─────────────
 
   Widget _buildHeader(BuildContext context) {
