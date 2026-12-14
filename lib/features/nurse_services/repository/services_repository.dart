@@ -4,10 +4,12 @@ import 'package:home_nursing_platform/features/offer_screens/exceptions/business
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 // عدّلي المسار لو services_model.dart في فولدر تاني.
+import '../models/offers_onservices_model.dart';
 import '../models/services_model.dart';
 
 /// خدمات الممرضين (جدول nurse_services): إضافة، تعديل، تفعيل/إيقاف، "خدماتي"،
-/// تصفح المريض، وتفاصيل الخدمة. مترجم من nurseServiceManager.js.
+/// تصفح المريض، وتفاصيل الخدمة، والحجوزات المباشرة الواردة للممرض.
+/// مترجم من nurseServiceManager.js.
 class NurseServiceRepository {
   NurseServiceRepository({SupabaseClient? client})
     : _client = client ?? Supabase.instance.client;
@@ -266,6 +268,25 @@ class NurseServiceRepository {
       return NurseService.fromJson(data);
     } on PostgrestException catch (e) {
       debugPrint('Error fetching service details: ${e.message}');
+      throw mapPostgrestError(e);
+    }
+  }
+
+  // ───────────── 7. الحجوزات المباشرة الواردة للممرض ─────────────
+
+  /// الحجوزات المباشرة الموجّهة للممرض الحالي (شاشة: العروض / طلبات قريبة منك):
+  /// الجديدة (في انتظار ردّه) والمقبولة (في انتظار تأكيد الوصول بالكود).
+  /// المقبولة الأول، وبعدها الأحدث. رقم الممرض بيتاخد من الجلسة على السيرفر.
+  /// (الدالة get_incoming_direct_requests لازم تكون موجودة في الداتابيز.)
+  Future<List<ServiceOffer>> getIncomingServiceOffers() async {
+    try {
+      final data =
+          await _client.rpc('get_incoming_direct_requests') as List<dynamic>;
+      return data
+          .map((e) => ServiceOffer.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on PostgrestException catch (e) {
+      debugPrint('Error fetching incoming service offers: ${e.message}');
       throw mapPostgrestError(e);
     }
   }

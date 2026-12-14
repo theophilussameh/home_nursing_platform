@@ -4,11 +4,15 @@ import 'package:home_nursing_platform/core/colors/colors.dart';
 import 'package:home_nursing_platform/features/nurse_services/sharedwidget.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
 import 'package:home_nursing_platform/features/nurse_services/models/offers_onservices_model.dart';
+import 'package:home_nursing_platform/features/offer_screens/exceptions/business_exception.dart';
+
 /// شاشة تفاصيل الزيارة.
 /// بتعرض الخدمة والموقع بالتفصيل، وخانة إدخال كود الـ OTP (٤ أرقام)
 /// اللي بيظهر عند المريض عشان نتأكد إن الممرض وصل.
 ///
 /// [onVerify] بيتأكد من الكود مع الباك إند وبيرجّع true لو صح.
+/// لو رمى [BusinessException] (كود غلط / المحاولات خلصت) بنعرض رسالتها
+/// زي ما هي، ولو رمى أي exception تاني بنعرض رسالة مشكلة الاتصال.
 /// لو الكود صح بنقفل الشاشة ونرجّع true.
 /// [onOpenMap] بيفتح الموقع في الخرائط (TODO: url_launcher / maps).
 class VisitDetailsScreen extends StatefulWidget {
@@ -74,6 +78,8 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
     try {
       final ok = await verify(_otp);
       if (!ok) failure = 'الكود غلط. اتأكد منه مع المريض وجرّب تاني.';
+    } on BusinessException catch (e) {
+      failure = e.message; // كود غلط / المحاولات خلصت (من markNurseArrived)
     } catch (_) {
       failure = 'حصلت مشكلة في الاتصال. جرّب تاني.';
     }
@@ -236,7 +242,10 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
                                 child: OutlinedButton.icon(
                                   onPressed: () =>
                                       widget.onOpenMap?.call(offer),
-                                  icon: const Icon(Icons.map_outlined, size: 18),
+                                  icon: const Icon(
+                                    Icons.map_outlined,
+                                    size: 18,
+                                  ),
                                   label: const Text(
                                     'افتح الموقع في الخرائط',
                                     style: TextStyle(
@@ -324,8 +333,12 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
                 if (i > 0) const SizedBox(width: 12),
                 _OtpBox(
                   char: i < text.length ? toArabicDigits(text[i]) : '',
-                  active: _otpFocus.hasFocus &&
-                      i == (text.length < _otpLength ? text.length : _otpLength - 1),
+                  active:
+                      _otpFocus.hasFocus &&
+                      i ==
+                          (text.length < _otpLength
+                              ? text.length
+                              : _otpLength - 1),
                   hasError: _error != null,
                 ),
               ],
