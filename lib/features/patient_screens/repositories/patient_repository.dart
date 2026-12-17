@@ -45,7 +45,28 @@ class PatientRepository {
       rethrow;
     }
   }
-    /// جلب بروفايل المريض، ويرجّع null لو مش موجود (بدل ما يرمي exception).
+
+  /// تعديل بيانات المريض (الاسم، المنطقة، الموبايل). الإيميل و الـ id مبيتغيّروش.
+  Future<Patient> updatePatientProfile(Patient patient) async {
+    try {
+      final data = await _client
+          .from('patients')
+          .update({
+            'full_name': patient.fullName,
+            'city_and_district': patient.cityAndDistrict,
+            'phone_number': patient.phoneNumber,
+          })
+          .eq('id', patient.id)
+          .select()
+          .single();
+      return Patient.fromJson(data);
+    } on PostgrestException catch (e) {
+      debugPrint('Error updating patient profile: ${e.message}');
+      rethrow;
+    }
+  }
+
+  /// جلب بروفايل المريض، ويرجّع null لو مش موجود (بدل ما يرمي exception).
   Future<Patient?> findPatientProfile(String patientId) async {
     try {
       final data = await _client

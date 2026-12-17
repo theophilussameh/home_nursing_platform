@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/features/patient_screens/models/patient_model.dart';
 import 'package:home_nursing_platform/features/patient_screens/repositories/patient_repository.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
-import '../../patient_screens/shared_widgets/custom_widget.dart';
 import 'package:home_nursing_platform/features/patient_screens/shared_widgets/patient_bottom_bar.dart';
 import 'edit_pprofile.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../starting_screens/login_screen.dart';
+
 class PatientProfileScreen extends StatefulWidget {
   const PatientProfileScreen({super.key, required this.patient});
 
@@ -15,8 +15,27 @@ class PatientProfileScreen extends StatefulWidget {
   @override
   State<PatientProfileScreen> createState() => _PatientProfileScreenState();
 }
-class _PatientProfileScreenState extends State<PatientProfileScreen>{
+
+class _PatientProfileScreenState extends State<PatientProfileScreen> {
   late Patient _patient = widget.patient;
+  final _repo = PatientRepository();
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final fresh = await _repo.findPatientProfile(widget.patient.id);
+      if (!mounted || fresh == null) return;
+      setState(() => _patient = fresh);
+    } catch (e) {
+      debugPrint('Profile refresh failed: $e');
+    }
+  }
+
   Future<void> _logout() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -50,7 +69,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
       await Supabase.instance.client.auth.signOut();
       navigator.pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const LoginScreen()),
-            (route) => false,
+        (route) => false,
       );
     } catch (e) {
       debugPrint('Logout failed: $e');
@@ -59,14 +78,26 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
       );
     }
   }
+
   Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
         children: [
-          IconButton(onPressed: () => Navigator.maybePop(context), icon: const Icon(Icons.arrow_back, color: kNavy,)),
+          IconButton(
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back, color: kNavy),
+          ),
           const Expanded(
-              child: Text ('ملف شخصي',textAlign: TextAlign.center,style: TextStyle(fontWeight: FontWeight.w800,fontSize: 18,color: kNavy),),
+            child: Text(
+              'ملف شخصي',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 18,
+                color: kNavy,
+              ),
+            ),
           ),
           Container(
             width: 38,
@@ -75,14 +106,18 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
               color: const Color(0xFFE3EEFC),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.headset_mic_outlined, color: kBlue, size: 20),
+            child: const Icon(
+              Icons.headset_mic_outlined,
+              color: kBlue,
+              size: 20,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildIdentity(){
+  Widget _buildIdentity() {
     final city = _patient.cityAndDistrict.split('-').first;
 
     return Row(
@@ -90,30 +125,30 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
         const CircleAvatar(
           radius: 38,
           backgroundColor: Color(0xFFD6E6FB),
-          child: Icon(Icons.person,size: 40,color: kBlue),
+          child: Icon(Icons.person, size: 40, color: kBlue),
         ),
         const SizedBox(width: 16),
         Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _patient.fullName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: kNavy,
-                  ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _patient.fullName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: kNavy,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '• $city',
-                  style: const TextStyle(fontSize: 13, color: kGrey),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '• $city',
+                style: const TextStyle(fontSize: 13, color: kGrey),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -124,6 +159,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
     final lastTwo = phone.substring(phone.length - 2);
     return '•••• ••• ••$lastTwo';
   }
+
   Widget _infoRow(String label, String value, {TextDirection? valueDirection}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -131,11 +167,21 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
         Text(label, style: const TextStyle(fontSize: 13.5, color: kGrey)),
         const SizedBox(width: 12),
         Flexible(
-          child: Text(value, textDirection: valueDirection, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: kBlue,),),
+          child: Text(
+            value,
+            textDirection: valueDirection,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: kBlue,
+            ),
+          ),
         ),
       ],
     );
   }
+
   Widget _buildContactCard() {
     return Container(
       width: double.infinity,
@@ -170,14 +216,12 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
             valueDirection: TextDirection.ltr,
           ),
           const SizedBox(height: 14),
-          _infoRow(
-            'البريد الإلكتروني',
-            _patient.email,
-          ),
+          _infoRow('البريد الإلكتروني', _patient.email),
         ],
       ),
     );
   }
+
   Widget _buildPrivacyNote() {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -193,7 +237,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
           Expanded(
             child: Text(
               'عنوانك التفصيلي خاص. مش بيظهر لأي ممرض إلا بعد قبوله للزيارة '
-                  'وموافقتك على المشاركة.',
+              'وموافقتك على المشاركة.',
               style: TextStyle(fontSize: 12.5, color: kGrey, height: 1.6),
             ),
           ),
@@ -201,6 +245,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
       ),
     );
   }
+
   Widget _buildLogoutButton() {
     return SizedBox(
       width: double.infinity,
@@ -222,6 +267,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
       ),
     );
   }
+
   Widget _buildEditButton(BuildContext context) {
     return SizedBox(
       width: double.infinity,
@@ -250,34 +296,35 @@ class _PatientProfileScreenState extends State<PatientProfileScreen>{
       ),
     );
   }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: PatientBottomBar(currentIndex: 3, patient: _patient),
-      body:SafeArea(
-          child: Column(
-            children: [
-              _buildHeader(context),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                  children: [
-                    _buildIdentity(),
-                    const SizedBox(height: 20),
-                    _buildContactCard(),
-                    const SizedBox(height: 16),
-                    _buildPrivacyNote(),
-                    const SizedBox(height: 20),
-                    _buildEditButton(context),
-                    const SizedBox(height: 12),
-                    _buildLogoutButton(),
-                  ],
-                ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(context),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                children: [
+                  _buildIdentity(),
+                  const SizedBox(height: 20),
+                  _buildContactCard(),
+                  const SizedBox(height: 16),
+                  _buildPrivacyNote(),
+                  const SizedBox(height: 20),
+                  _buildEditButton(context),
+                  const SizedBox(height: 12),
+                  _buildLogoutButton(),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
+        ),
       ),
     );
- }
+  }
 }

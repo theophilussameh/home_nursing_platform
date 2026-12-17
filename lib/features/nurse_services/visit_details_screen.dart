@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
@@ -21,11 +23,15 @@ class VisitDetailsScreen extends StatefulWidget {
     required this.offer,
     this.onVerify,
     this.onOpenMap,
+    this.loadOffer,
   });
 
   final ServiceOffer offer;
   final Future<bool> Function(String otp)? onVerify;
   final ValueChanged<ServiceOffer>? onOpenMap;
+
+  /// بيجيب أحدث نسخة من الطلب (عشان العنوان اللي المريض بيضيفه بعد القبول).
+  final Future<ServiceOffer?> Function()? loadOffer;
 
   @override
   State<VisitDetailsScreen> createState() => _VisitDetailsScreenState();
@@ -41,6 +47,9 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
   bool _verifying = false;
   String? _error;
 
+  late ServiceOffer _offer = widget.offer;
+  Timer? _poll;
+
   /// الكود بأرقام إنجليزي دايمًا (حتى لو اتكتب بأرقام عربي).
   String get _otp => fromArabicDigits(_otpCtrl.text);
   bool get _complete => _otp.length == _otpLength;
@@ -50,10 +59,25 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
     super.initState();
     _otpCtrl.addListener(() => setState(() => _error = null));
     _otpFocus.addListener(() => setState(() {}));
+    _refreshOffer();
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _refreshOffer());
+  }
+
+  Future<void> _refreshOffer() async {
+    final load = widget.loadOffer;
+    if (load == null) return;
+    try {
+      final fresh = await load();
+      if (!mounted || fresh == null) return;
+      setState(() => _offer = fresh);
+    } catch (e) {
+      debugPrint('VisitDetails refresh failed: $e');
+    }
   }
 
   @override
   void dispose() {
+    _poll?.cancel();
     _otpCtrl.dispose();
     _otpFocus.dispose();
     super.dispose();
@@ -172,7 +196,7 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
   // ───────────────────────── UI ─────────────────────────
   @override
   Widget build(BuildContext context) {
-    final offer = widget.offer;
+    final offer = _offer;
     final hasMap = offer.latitude != null && offer.longitude != null;
 
     return Directionality(
@@ -234,6 +258,13 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
                               icon: Icons.location_on_outlined,
                               text: offer.fullAddress ?? offer.address,
                             ),
+                            if (offer.fullAddress == null) ...[
+                              const SizedBox(height: 8),
+                              const _InfoRow(
+                                icon: Icons.hourglass_empty,
+                                text: 'المريض لسه ما شاركش العنوان التفصيلي',
+                              ),
+                            ],
                             if (hasMap) ...[
                               const SizedBox(height: 12),
                               SizedBox(

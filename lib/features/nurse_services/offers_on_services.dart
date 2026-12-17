@@ -151,6 +151,7 @@ class _ServiceOffersScreenState extends State<ServiceOffersScreen> {
       MaterialPageRoute(
         builder: (_) => VisitDetailsScreen(
           offer: offer,
+          loadOffer: () => _findOffer(offer.id),
           onVerify: (otp) =>
               verify != null ? verify(offer, otp) : _confirmArrival(offer, otp),
         ),
@@ -164,6 +165,18 @@ class _ServiceOffersScreenState extends State<ServiceOffersScreen> {
       // الطلب ممكن يكون اتقبل: نحدّث القايمة عشان الكارت يظهر "تم القبول".
       _load(silent: true);
     }
+  }
+
+  /// أحدث نسخة من الطلب (فيها العنوان التفصيلي لو المريض ضافه).
+  Future<ServiceOffer?> _findOffer(String id) async {
+    final loader = widget.loadOffers;
+    final offers = loader == null
+        ? await _serviceRepo.getIncomingServiceOffers()
+        : await loader(widget.nurseId);
+    for (final o in offers) {
+      if (o.id == id) return o;
+    }
+    return null;
   }
 
   /// تأكيد الوصول بالكود. لو الكود غلط أو المحاولات خلصت،
