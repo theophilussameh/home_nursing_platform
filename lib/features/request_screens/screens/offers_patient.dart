@@ -12,6 +12,7 @@ import '../../patient_screens/shared_widgets/custom_widget.dart';
 import '../repositories/request_repository.dart';
 import '../../patient_screens/screens/visit_address.dart';
 import '../../patient_screens/models/visit_address_model.dart';
+
 class OffersScreen extends StatefulWidget {
   const OffersScreen({super.key, required this.patient, required this.request});
 
@@ -26,7 +27,6 @@ class _OffersScreenState extends State<OffersScreen> {
   final _offerRepo = OfferRepository();
   final _requestRepo = RequestRepository();
 
-
   late PatientRequest _request;
 
   List<Offer> _offers = [];
@@ -36,7 +36,9 @@ class _OffersScreenState extends State<OffersScreen> {
 
   String? _busyOfferId;
 
-  /// كود الوصول بعد قبول العرض (4 أرقام). بيفضل متاح طول ما الشاشة مفتوحة.
+  /// كود الوصول (4 أرقام). بيتجاب من الداتابيز (get_arrival_code) كل ما
+  /// الشاشة تتحمّل أو تتحدّث طول ما الطلب in_progress، فبيفضل ظاهر
+  /// حتى لو المريض خرج من الشاشة ورجعلها. بيختفي لما الطلب يبقى arrived.
   String? _arrivalCode;
 
   @override
@@ -173,7 +175,8 @@ class _OffersScreenState extends State<OffersScreen> {
       if (mounted) setState(() => _busyOfferId = null);
     }
   }
-  /// بتحدّث حالة الطلب، وبتجيب كود الوصول طول ما الطلب in_progress.
+
+  /// بتحدّث حالة الطلب، وبتجيب كود الوصول من الداتابيز طول ما الطلب in_progress.
   /// لما الممرض يدخل الكود الطلب بيبقى arrived والكود بيختفي.
   Future<void> _syncRequest() async {
     try {
@@ -188,20 +191,21 @@ class _OffersScreenState extends State<OffersScreen> {
       debugPrint('OffersScreen._syncRequest failed: $e');
     }
 
-    if (_request.status != RequestStatus.inProgress &&
-        _request.status != RequestStatus.arrived) {
+    // الكود بيتعرض بس طول ما الطلب in_progress.
+    if (_request.status != RequestStatus.inProgress) {
       _arrivalCode = null;
       return;
     }
-    if (_arrivalCode != null) return;
 
+    // بنجيبه من الداتابيز كل مرة (مش من اللي في الذاكرة بس)، عشان يفضل ظاهر
+    // لو المريض خرج من الشاشة ورجعلها. لو الطلب فشل بنسيب اللي معانا.
     try {
       _arrivalCode = await _requestRepo.getArrivalCode(_request.id);
-
     } catch (e) {
       debugPrint('OffersScreen.getArrivalCode failed: $e');
     }
   }
+
   Future<void> _showArrivalCodeDialog(String code) {
     return showDialog<void>(
       context: context,
@@ -235,6 +239,7 @@ class _OffersScreenState extends State<OffersScreen> {
       ),
     );
   }
+
   /// اسم الممرض اللي اتقبل عرضه (للصفحة الجديدة).
   String get _acceptedNurseName {
     for (final o in _offers) {
@@ -244,6 +249,7 @@ class _OffersScreenState extends State<OffersScreen> {
     }
     return 'الممرض';
   }
+
   /// بتفتح شيت لكتابة العنوان التفصيلي وبتحفظه (إضافة أو تعديل).
   Future<void> _editAddress() async {
     if (_savingAddress) return;
@@ -664,9 +670,7 @@ class _OffersScreenState extends State<OffersScreen> {
         children: [
           _buildSummaryCard(),
           const SizedBox(height: 16),
-          if (code != null &&
-              (_request.status == RequestStatus.inProgress ||
-                  _request.status == RequestStatus.arrived)) ...[
+          if (code != null && _request.status == RequestStatus.inProgress) ...[
             _buildArrivalCodeCard(code),
             const SizedBox(height: 16),
           ],
