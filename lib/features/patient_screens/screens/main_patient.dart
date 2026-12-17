@@ -2,14 +2,41 @@ import 'package:flutter/material.dart';
 import '../shared_widgets/custom_widget.dart';
 import '../../../core/colors/colors.dart';
 import '../models/patient_model.dart';
+import '../repositories/patient_repository.dart';
 import '../../request_screens/screens/make_post.dart';
 import '../../request_screens/screens/requests.dart';
 import '../shared_widgets/patient_bottom_bar.dart';
 import '../../urgent_request_screens/screens/urgent_request.dart';
-class MainPatientScreen extends StatelessWidget {
+
+class MainPatientScreen extends StatefulWidget {
   const MainPatientScreen({super.key, required this.patient});
 
   final Patient patient;
+
+  @override
+  State<MainPatientScreen> createState() => _MainPatientScreenState();
+}
+
+class _MainPatientScreenState extends State<MainPatientScreen> {
+  late Patient patient = widget.patient;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final fresh = await PatientRepository().findPatientProfile(
+        widget.patient.id,
+      );
+      if (!mounted || fresh == null) return;
+      setState(() => patient = fresh);
+    } catch (e) {
+      debugPrint('Home refresh failed: $e');
+    }
+  }
 
   String get _city =>
       patient.cityAndDistrict.split(RegExp(r'[·\-]')).first.trim();
@@ -85,7 +112,9 @@ class MainPatientScreen extends StatelessWidget {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => RequestsScreen(patient: patient)),
+                      MaterialPageRoute(
+                        builder: (_) => RequestsScreen(patient: patient),
+                      ),
                     );
                   },
                 ),
@@ -106,7 +135,9 @@ class MainPatientScreen extends StatelessWidget {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => MakePostScreen(patient: patient)),
+                      MaterialPageRoute(
+                        builder: (_) => MakePostScreen(patient: patient),
+                      ),
                     );
                   },
                 ),
@@ -118,7 +149,9 @@ class MainPatientScreen extends StatelessWidget {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => UrgentRequestScreen(patient: patient)),
+                      MaterialPageRoute(
+                        builder: (_) => UrgentRequestScreen(patient: patient),
+                      ),
                     );
                   },
                 ),

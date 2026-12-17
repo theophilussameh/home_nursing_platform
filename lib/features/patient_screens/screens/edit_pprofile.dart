@@ -75,7 +75,8 @@ class _EditPprofileScreen extends State<EditPprofileScreen> {
     final city = _cityController.text.trim();
     final phone = _phoneController.text.trim();
 
-    final unchanged = name == widget.patient.fullName &&
+    final unchanged =
+        name == widget.patient.fullName &&
         city == widget.patient.cityAndDistrict &&
         phone == widget.patient.phoneNumber;
     if (unchanged) {
@@ -86,7 +87,7 @@ class _EditPprofileScreen extends State<EditPprofileScreen> {
     setState(() => _isLoading = true);
 
     try {
-      /*final saved = await _repo.updatePatientProfile(
+      final saved = await _repo.updatePatientProfile(
         Patient(
           id: widget.patient.id,
           fullName: name,
@@ -94,12 +95,12 @@ class _EditPprofileScreen extends State<EditPprofileScreen> {
           phoneNumber: phone,
           email: widget.patient.email, // الإيميل مبيتغيّرش من هنا
         ),
-      );*/
+      );
 
       if (!mounted) return;
       _showMessage('تم حفظ التعديلات');
       // بنرجّع المريض بعد التعديل للصفحة اللي فتحت الصفحة دي.
-      //Navigator.pop(context, saved);
+      Navigator.pop(context, saved);
     } on PostgrestException {
       _showMessage('حصل خطأ أثناء حفظ التعديلات، حاول تاني');
     } catch (_) {
@@ -237,7 +238,7 @@ class _EditPprofileScreen extends State<EditPprofileScreen> {
                   child: PrimaryButton(
                     text: 'حفظ التعديلات',
                     isLoading: _isLoading,
-                    onPressed: _isLoading ? null :  _save,
+                    onPressed: _isLoading ? null : _save,
                   ),
                 ),
               ],
