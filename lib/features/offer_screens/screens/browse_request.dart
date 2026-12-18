@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
+import 'package:home_nursing_platform/features/nurse_screens/screens/nurse_profile.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
 import 'package:home_nursing_platform/features/offer_screens/screens/nurse_request_details.dart';
@@ -130,11 +131,27 @@ class _NurseBrowseRequestsScreenState extends State<NurseBrowseRequestsScreen> {
               ),
               Expanded(child: _buildBody()),
               NurseBottomNav(
-                currentIndex: 1,
-                onTap: (i) {
-                  if (i == 0) Navigator.of(context).maybePop();
-                },
-              ),
+  currentIndex: 0,
+  onTap: (i) {
+    if (i == 1) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => NurseBrowseRequestsScreen(
+            nurseId:
+                widget.nurseId ?? Supabase.instance.client.auth.currentUser!.id,
+          ),
+        ),
+      );
+    }
+    if (i == 3) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const NurseProfileScreen(),
+        ),
+      );
+    }
+  },
+),
             ],
           ),
         ),
