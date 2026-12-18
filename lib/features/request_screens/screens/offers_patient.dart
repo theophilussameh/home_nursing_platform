@@ -123,7 +123,7 @@ class _OffersScreenState extends State<OffersScreen> {
 
     final ok = await _confirm(
       title: 'قبول العرض',
-      message: 'هتقبلي عرض ${offer.nurse?.fullName ?? 'الممرض'}؟',
+      message: 'هتقبل عرض ${offer.nurse?.fullName ?? 'الممرض'}؟',
       confirmLabel: 'قبول العرض',
     );
     if (!ok || !mounted) return;

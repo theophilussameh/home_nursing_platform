@@ -3,13 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
+import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
 import 'package:home_nursing_platform/features/nurse_services/sharedwidget.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
 import 'package:home_nursing_platform/features/nurse_services/models/offers_onservices_model.dart';
 import 'package:home_nursing_platform/features/offer_screens/exceptions/business_exception.dart';
 
 /// شاشة تفاصيل الزيارة.
-/// بتعرض الخدمة والموقع بالتفصيل، وخانة إدخال كود الـ OTP (٤ أرقام)
+/// بتعرض الخدمة والموقع بالتفصيل، وخانة إدخال كود الـ OTP (4 أرقام)
 /// اللي بيظهر عند المريض عشان نتأكد إن الممرض وصل.
 ///
 /// [onVerify] بيتأكد من الكود مع الباك إند وبيرجّع true لو صح.
@@ -24,6 +25,7 @@ class VisitDetailsScreen extends StatefulWidget {
     this.onVerify,
     this.onOpenMap,
     this.loadOffer,
+    this.onNavTap,
   });
 
   final ServiceOffer offer;
@@ -32,6 +34,10 @@ class VisitDetailsScreen extends StatefulWidget {
 
   /// بيجيب أحدث نسخة من الطلب (عشان العنوان اللي المريض بيضيفه بعد القبول).
   final Future<ServiceOffer?> Function()? loadOffer;
+
+  /// بتتنفذ لما الممرض يدوس على تاب في البوتم ناف (0 الرئيسية، 1 الطلبات،
+  /// 2 الرسائل، 3 حسابي). لو مش متمررة بنرجع لأول شاشة (الهوم).
+  final ValueChanged<int>? onNavTap;
 
   @override
   State<VisitDetailsScreen> createState() => _VisitDetailsScreenState();
@@ -203,6 +209,22 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: Colors.white,
+        bottomNavigationBar: MediaQuery.of(context).viewInsets.bottom > 0
+            ? null // نخفيه لما الكيبورد يفتح
+            : SafeArea(
+                top: false,
+                child: NurseBottomNav(
+                  currentIndex: 1, // الطلبات
+                  onTap: (i) {
+                    final onNavTap = widget.onNavTap;
+                    if (onNavTap != null) {
+                      onNavTap(i);
+                    } else {
+                      Navigator.of(context).popUntil((r) => r.isFirst);
+                    }
+                  },
+                ),
+              ),
         body: SafeArea(
           child: Column(
             children: [
@@ -307,7 +329,7 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'اطلب من المريض الكود المكوّن من ٤ أرقام اللي ظهرله في التطبيق، وادخله هنا عشان نتأكد إنك وصلت.',
+                              'اطلب من المريض الكود المكوّن من 4 أرقام اللي ظهرله في التطبيق، وادخله هنا عشان نتأكد إنك وصلت.',
                               style: TextStyle(
                                 fontFamily: _font,
                                 fontSize: 12,
@@ -363,7 +385,7 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
               for (var i = 0; i < _otpLength; i++) ...[
                 if (i > 0) const SizedBox(width: 12),
                 _OtpBox(
-                  char: i < text.length ? toArabicDigits(text[i]) : '',
+                  char: i < text.length ? text[i] : '',
                   active:
                       _otpFocus.hasFocus &&
                       i ==
@@ -387,7 +409,8 @@ class _VisitDetailsScreenState extends State<VisitDetailsScreen> {
                 enableInteractiveSelection: false,
                 autofillHints: const [AutofillHints.oneTimeCode],
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩]')),
+                  _LatinDigitsFormatter(),
+                  FilteringTextInputFormatter.digitsOnly,
                 ],
                 decoration: const InputDecoration(
                   counterText: '',
@@ -542,5 +565,26 @@ class _OtpBox extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+
+/// بيحوّل الأرقام العربي (٠-٩) والفارسي (۰-۹) لإنجليزي أثناء الكتابة.
+class _LatinDigitsFormatter extends TextInputFormatter {
+  static const _arabic = '٠١٢٣٤٥٦٧٨٩';
+  static const _persian = '۰۱۲۳۴۵۶۷۸۹';
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final buffer = StringBuffer();
+    for (final ch in newValue.text.split('')) {
+      final a = _arabic.indexOf(ch);
+      final p = _persian.indexOf(ch);
+      buffer.write(a != -1 ? a : (p != -1 ? p : ch));
+    }
+    return newValue.copyWith(text: buffer.toString());
   }
 }
