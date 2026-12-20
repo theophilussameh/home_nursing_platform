@@ -2,15 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
 import 'package:home_nursing_platform/features/nurse_screens/models/nurse_model.dart';
 import 'package:home_nursing_platform/features/nurse_screens/repositories/nurse_repository.dart';
+import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class NurseProfileScreen extends StatefulWidget {
-  const NurseProfileScreen({super.key, this.repository, this.onEdit});
+  const NurseProfileScreen({
+    super.key,
+    this.repository,
+    this.onEdit,
+    this.onNavTap,
+  });
 
   final NurseRepository? repository;
 
   /// بتتنادى لما يدوس على زرار "تعديل الملف الشخصي"
   final void Function(Nurse nurse)? onEdit;
+
+  /// بتتنادى لما يدوس على تاب تاني في البوتم ناف (0 الرئيسية، 1 الطلبات، 2 الرسائل، 3 حسابي)
+  final ValueChanged<int>? onNavTap;
 
   @override
   State<NurseProfileScreen> createState() => _NurseProfileScreenState();
@@ -39,6 +48,19 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
     return '${'*' * (phone.length - 2)}${phone.substring(phone.length - 2)}';
   }
 
+  void _handleNavTap(int index) {
+    // لو هو بالفعل في تاب "حسابي" (index == 3) منعملش حاجة
+    if (index == 3) return;
+
+    final onNavTap = widget.onNavTap;
+    if (onNavTap != null) {
+      onNavTap(index);
+    } else if (index == 0) {
+      // fallback: يرجع للهوم لو onNavTap مش متمررة
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -49,8 +71,8 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
           backgroundColor: Colors.white,
           elevation: 0,
           scrolledUnderElevation: 0,
+          automaticallyImplyLeading: false, // بدون سهم رجوع لأنها تاب رئيسي
           centerTitle: true,
-          iconTheme: const IconThemeData(color: kNavy),
           title: const Text(
             'الملف الشخصي',
             style: TextStyle(
@@ -58,6 +80,13 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
               fontWeight: FontWeight.w700,
               fontSize: 18,
             ),
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: NurseBottomNav(
+            currentIndex: 3, // حسابي
+            onTap: _handleNavTap,
           ),
         ),
         body: FutureBuilder<Nurse?>(
@@ -68,7 +97,7 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
                 child: CircularProgressIndicator(color: kBlue),
               );
             }
-            if (snapshot.hasError) {
+            if (snapshot.hasError || snapshot.data == null) {
               return _ErrorView(onRetry: _reload);
             }
             return _buildContent(snapshot.data!);
@@ -96,28 +125,25 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
             ),
           ),
         ),
-        // زرار التعديل ثابت من تحت
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: OutlinedButton(
-                onPressed: () => widget.onEdit?.call(nurse),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: kBlue,
-                  backgroundColor: kBg,
-                  side: const BorderSide(color: kBlue, width: 1.2),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+        // زرار التعديل ثابت فوق البوتم ناف
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: OutlinedButton(
+              onPressed: () => widget.onEdit?.call(nurse),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: kBlue,
+                backgroundColor: kBg,
+                side: const BorderSide(color: kBlue, width: 1.2),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Text(
-                  'تعديل الملف الشخصي',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                ),
+              ),
+              child: const Text(
+                'تعديل الملف الشخصي',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
               ),
             ),
           ),

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
+import 'package:home_nursing_platform/features/nurse_screens/screens/nurse_profile.dart';
 import 'package:home_nursing_platform/features/nurse_services/repository/services_repository.dart';
 import 'package:home_nursing_platform/features/nurse_services/sharedwidget.dart';
 import 'package:home_nursing_platform/features/nurse_services/models/services_model.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
 import 'package:home_nursing_platform/features/offer_screens/exceptions/business_exception.dart';
+import 'package:home_nursing_platform/features/offer_screens/screens/browse_request.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 /// شاشة (١٤ - إضافة خدمة) للممرض. بتشتغل كمان كشاشة "تعديل خدمة"
@@ -406,14 +408,28 @@ class _AddServiceScreenState extends State<AddServiceScreen> {
                   onPressed: _saving ? null : _save,
                 ),
               ),
-              NurseBottomNav(
-                currentIndex: 0,
-                onTap: (i) {
-                  // 0 = الرئيسية -> رجوع للهوم.
-                  if (i == 0) Navigator.of(context).maybePop();
-                  // TODO: باقي التابات لما تتربط.
-                },
-              ),
+             NurseBottomNav(
+  currentIndex: 0,
+  onTap: (i) {
+    if (i == 1) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => NurseBrowseRequestsScreen(
+            nurseId:
+                widget.nurseId ?? Supabase.instance.client.auth.currentUser!.id,
+          ),
+        ),
+      );
+    }
+    if (i == 3) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const NurseProfileScreen(),
+        ),
+      );
+    }
+  },
+),
             ],
           ),
         ),
