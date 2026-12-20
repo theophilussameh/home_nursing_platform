@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
 import 'package:home_nursing_platform/features/nurse_screens/models/nurse_model.dart';
 import 'package:home_nursing_platform/features/nurse_screens/screens/nurse_profile.dart';
+import 'package:home_nursing_platform/features/offer_screens/screens/acceptedOffer_nurse.dart';
 import 'package:home_nursing_platform/features/offer_screens/screens/browse_request.dart';
 import 'package:home_nursing_platform/features/nurse_services/nurse_services_screen.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
@@ -33,7 +34,6 @@ class NurseHomeScreen extends StatefulWidget {
   final VoidCallback? onPreviousWork;
   final VoidCallback? onOffersOnServices;
   final VoidCallback? onBalance;
-  
 
   @override
   State<NurseHomeScreen> createState() => _NurseHomeScreenState();
@@ -64,6 +64,16 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
       context,
     ).push(MaterialPageRoute(builder: (_) => const MyServicesScreen()));
   }
+
+  void _openMyOffers() {
+    if (widget.onPreviousWork != null) return widget.onPreviousWork!();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AcceptedOffersScreen(nurseId: widget.nurse.id),
+      ),
+    );
+  }
+
   void _openOffersOnServices() {
     if (widget.onOffersOnServices != null) return widget.onOffersOnServices!();
     Navigator.of(context).push(
@@ -101,12 +111,12 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
                         subtitle: 'استعرض الطلبات الجديده وقدّم عروضك',
                         onTap: _openBrowseRequests,
                       ),
-                       const SizedBox(height: 12),
+                      const SizedBox(height: 12),
                       _ActionCard(
-                        icon:Icons.notifications,
+                        icon: Icons.notifications,
                         title: 'متابعة عروضي',
                         subtitle: 'اعرض ردود المرضى والعروض المقبولة',
-                        onTap: widget.onPreviousWork,
+                        onTap: _openMyOffers,
                       ),
                       const SizedBox(height: 12),
                       _ActionCard(
@@ -119,10 +129,9 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
                       _ActionCard(
                         icon: Icons.notifications,
                         title: 'طلبات خدماتي',
-                        subtitle:' مرضى يطلبون خدماتك المتاحه',
-                        onTap:_openOffersOnServices,
+                        subtitle: ' مرضى يطلبون خدماتك المتاحه',
+                        onTap: _openOffersOnServices,
                       ),
-                     
                     ],
                   ),
                 ),
@@ -132,12 +141,12 @@ class _NurseHomeScreenState extends State<NurseHomeScreen> {
                 onTap: (i) {
                   if (i == 1) _openBrowseRequests();
                   if (i == 3) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const NurseProfileScreen(),
-      ),
-    );
-  }
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const NurseProfileScreen(),
+                      ),
+                    );
+                  }
                 },
               ),
             ],

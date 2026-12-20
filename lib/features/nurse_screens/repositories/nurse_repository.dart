@@ -101,7 +101,8 @@ class NurseRepository {
       throw Exception('Failed to insert nurse profile: ${e.message}');
     }
   }
-    /// جلب بروفايل الممرض، ويرجّع null لو مش موجود (بدل ما يرمي exception).
+
+  /// جلب بروفايل الممرض، ويرجّع null لو مش موجود (بدل ما يرمي exception).
   Future<Nurse?> findNurseProfile(String userId) async {
     try {
       final data = await _client
@@ -115,6 +116,37 @@ class NurseRepository {
       rethrow;
     }
   }
+
+  /// تعديل بيانات الممرض الأساسية. الحالة والمستندات مش بتتعدل من هنا.
+  Future<Nurse> updateNurseProfile({
+    required String userId,
+    required String fullName,
+    required int age,
+    required String gender,
+    required String city,
+    required String district,
+    required String phoneNumber,
+  }) async {
+    try {
+      final data = await _client
+          .from('nurses')
+          .update({
+            'full_name': fullName,
+            'age': age,
+            'gender': gender,
+            'city': city,
+            'district': district,
+            'phone_number': phoneNumber,
+          })
+          .eq('id', userId)
+          .select()
+          .single();
+      return Nurse.fromJson(data);
+    } on PostgrestException catch (e) {
+      throw Exception('Failed to update nurse profile: ${e.message}');
+    }
+  }
+
   /// جلب حالة قبول حساب الممرض.
   Future<NurseStatusInfo> getNurseStatus(String userId) async {
     try {

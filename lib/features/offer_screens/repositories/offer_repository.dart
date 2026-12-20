@@ -126,6 +126,25 @@ class OfferRepository {
     }
   }
 
+  /// 6. عروض الممرض اللي المريض قبلها وطلباتها لسه in_progress (في انتظار الزيارة).
+  /// الدالة get_accepted_offers_for_nurse بتاخد رقم الممرض من الجلسة على السيرفر،
+  /// ومبترجعش كود الوصول. اسم المريض بييجي معاها لأن الممرض مالوش صلاحية
+  /// يقرا جدول patients.
+  Future<List<AcceptedOfferItem>> getAcceptedOffersForNurse(
+    String nurseId,
+  ) async {
+    try {
+      final data =
+          await _client.rpc('get_accepted_offers_for_nurse') as List<dynamic>;
+      return data
+          .map((e) => AcceptedOfferItem.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on PostgrestException catch (e) {
+      debugPrint('Error fetching accepted offers: ${e.message}');
+      throw mapPostgrestError(e);
+    }
+  }
+
   /// عرض الممرض الحالي (pending/accepted) على طلب معين، أو null.
   /// بيمنع تكرار العروض وبيظهر زرار الإلغاء.
   Future<Offer?> getMyOfferForRequest({

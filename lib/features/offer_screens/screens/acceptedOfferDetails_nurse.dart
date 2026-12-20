@@ -7,7 +7,7 @@ import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_forma
 import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
 import 'package:home_nursing_platform/features/nurse_services/sharedwidget.dart';
 import 'package:home_nursing_platform/features/offer_screens/exceptions/business_exception.dart';
-import 'package:home_nursing_platform/features/offer_screens/repositories/offer_repository.dart';
+import 'package:home_nursing_platform/features/offer_screens/models/offer_model.dart';
 
 class AcceptedOfferVisitDetailsScreen extends StatefulWidget {
   const AcceptedOfferVisitDetailsScreen({
@@ -193,9 +193,9 @@ class _AcceptedOfferVisitDetailsScreenState
     // عدّلي أسماء الحقول دي لو مختلفة في PatientRequest عندك
     final title = request.title;
     final patientName = _item.patientName ?? 'مريض';
-    final shortAddress = request.address;
+    final shortAddress = request.cityAndDistrict;
     final detailedAddress = request.detailedAddress;
-    final hasMap = request.latitude != null && request.longitude != null;
+    final hasMap = _item.latitude != null && _item.longitude != null;
 
     return Directionality(
       textDirection: TextDirection.rtl,
