@@ -33,6 +33,10 @@ class Nurse {
   final String status;
   final String? rejectionReason;
 
+  bool get isApproved => status == 'approved';
+  bool get isRejected => status == 'rejected';
+  bool get isPending => !isApproved && !isRejected;
+
   factory Nurse.fromJson(Map<String, dynamic> json) => Nurse(
     id: json['id'] as String,
     fullName: json['full_name'] as String,

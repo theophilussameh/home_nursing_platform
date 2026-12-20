@@ -66,7 +66,7 @@ class Offer {
   final OfferStatus status;
   final DateTime createdAt;
 
-  /// موجود في نتيجة getOffersForRequest بسب
+  /// موجود في نتيجة getOffersForRequest بس
   final OfferNurse? nurse;
 
   bool get isPending => status == OfferStatus.pending;
@@ -128,4 +128,45 @@ class CancelOfferResult {
             ? null
             : PatientRequest.fromJson(json['request'] as Map<String, dynamic>),
       );
+}
+
+/// عرض الممرض اللي المريض قبله: العرض + الطلب + اسم المريض.
+/// بيتعرض في شاشة "عروضك المقبولة" وشاشة تفاصيل الزيارة عند الممرض.
+/// (الجيسون جاي من الدالة get_accepted_offers_for_nurse، من غير كود الوصول.)
+class AcceptedOfferItem {
+  const AcceptedOfferItem({
+    required this.offer,
+    required this.request,
+    this.patientName,
+    this.patientImageUrl,
+    this.latitude,
+    this.longitude,
+  });
+
+  final Offer offer;
+  final PatientRequest request;
+
+  /// اسم المريض (الممرض مالوش صلاحية يقرا جدول patients، فبييجي من الدالة).
+  final String? patientName;
+  final String? patientImageUrl;
+
+  /// إحداثيات الموقع لفتح الخريطة. مش موجودة في جدول الطلبات حاليًا،
+  /// فبتبقى null وزرار الخريطة مش بيظهر.
+  final double? latitude;
+  final double? longitude;
+
+  factory AcceptedOfferItem.fromJson(
+    Map<String, dynamic> json,
+  ) => AcceptedOfferItem(
+    offer: Offer.fromJson(json['offer'] as Map<String, dynamic>),
+    request: PatientRequest.fromJson(json['request'] as Map<String, dynamic>),
+    patientName: json['patient_name'] as String?,
+    patientImageUrl: json['patient_image_url'] as String?,
+    latitude:
+        ((json['latitude'] ?? (json['request'] as Map?)?['latitude']) as num?)
+            ?.toDouble(),
+    longitude:
+        ((json['longitude'] ?? (json['request'] as Map?)?['longitude']) as num?)
+            ?.toDouble(),
+  );
 }

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
 import 'package:home_nursing_platform/features/nurse_screens/models/nurse_model.dart';
 import 'package:home_nursing_platform/features/nurse_screens/repositories/nurse_repository.dart';
+import 'package:home_nursing_platform/features/nurse_screens/screens/edit_nurse_profile_screen.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/nursebottomnav.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -15,8 +18,10 @@ class NurseProfileScreen extends StatefulWidget {
 
   final NurseRepository? repository;
 
-  /// بتتنادى لما يدوس على زرار "تعديل الملف الشخصي"
-  final void Function(Nurse nurse)? onEdit;
+  /// بتتنادى لما يدوس على زرار "تعديل الملف الشخصي".
+  /// الشاشة بتستنى لحد ما تخلص (يعني لحد ما شاشة التعديل تتقفل)
+  /// وبعدها بتعيد تحميل البروفايل.
+  final FutureOr<void> Function(Nurse nurse)? onEdit;
 
   /// بتتنادى لما يدوس على تاب تاني في البوتم ناف (0 الرئيسية، 1 الطلبات، 2 الرسائل، 3 حسابي)
   final ValueChanged<int>? onNavTap;
@@ -35,12 +40,34 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
     _future = _load();
   }
 
-  Future<Nurse?> _load() {
-    final userId = Supabase.instance.client.auth.currentUser!.id;
+  /// async عشان أي exception (زي مفيش يوزر) يوصل للـ FutureBuilder
+  /// ويظهر في شاشة الخطأ بدل ما يوقع initState.
+  Future<Nurse?> _load() async {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) throw StateError('No signed-in user');
     return _repo.findNurseProfile(userId);
   }
 
-  void _reload() => setState(() => _future = _load());
+  void _reload() {
+    setState(() {
+      _future = _load();
+    });
+  }
+
+  Future<void> _handleEdit(Nurse nurse) async {
+    final onEdit = widget.onEdit;
+    if (onEdit != null) {
+      await onEdit(nurse);
+    } else {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) =>
+              EditNurseProfileScreen(nurse: nurse, repository: _repo),
+        ),
+      );
+    }
+    if (mounted) _reload();
+  }
 
   /// يخفي رقم التليفون ويسيب آخر رقمين بس: 01012345619 -> *********19
   String _maskPhone(String phone) {
@@ -117,6 +144,11 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _Header(nurse: nurse),
+                if (nurse.isRejected &&
+                    (nurse.rejectionReason?.trim().isNotEmpty ?? false)) ...[
+                  const SizedBox(height: 16),
+                  _RejectionBox(reason: nurse.rejectionReason!.trim()),
+                ],
                 const SizedBox(height: 28),
                 _buildSyndicateCard(nurse),
                 const SizedBox(height: 24),
@@ -132,7 +164,7 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
             width: double.infinity,
             height: 54,
             child: OutlinedButton(
-              onPressed: () => widget.onEdit?.call(nurse),
+              onPressed: () => _handleEdit(nurse),
               style: OutlinedButton.styleFrom(
                 foregroundColor: kBlue,
                 backgroundColor: kBg,
@@ -162,6 +194,14 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
   );
 
   Widget _buildSyndicateCard(Nurse nurse) {
+    final url = nurse.syndicateCardUrl;
+
+    final placeholder = Container(
+      color: kBg,
+      alignment: Alignment.center,
+      child: const Icon(Icons.broken_image_outlined, color: kGrey),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -169,21 +209,7 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
           children: [
             _sectionTitle('كارنيه نقابة التمريض'),
             const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDCFCE7),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Text(
-                'موثّق',
-                style: TextStyle(
-                  color: Color(0xFF15803D),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+            _StatusBadge(nurse: nurse),
           ],
         ),
         const SizedBox(height: 10),
@@ -191,20 +217,18 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
           borderRadius: BorderRadius.circular(14),
           child: AspectRatio(
             aspectRatio: 16 / 9,
-            child: Image.network(
-              nurse.syndicateCardUrl!,
-              fit: BoxFit.cover,
-              loadingBuilder: (c, child, p) => p == null
-                  ? child
-                  : const Center(
-                      child: CircularProgressIndicator(color: kBlue),
-                    ),
-              errorBuilder: (c, e, s) => Container(
-                color: kBg,
-                alignment: Alignment.center,
-                child: const Icon(Icons.broken_image_outlined, color: kGrey),
-              ),
-            ),
+            child: (url == null || url.isEmpty)
+                ? placeholder
+                : Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    loadingBuilder: (c, child, p) => p == null
+                        ? child
+                        : const Center(
+                            child: CircularProgressIndicator(color: kBlue),
+                          ),
+                    errorBuilder: (c, e, s) => placeholder,
+                  ),
           ),
         ),
         const SizedBox(height: 6),
@@ -258,6 +282,69 @@ class _NurseProfileScreenState extends State<NurseProfileScreen> {
   }
 }
 
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.nurse});
+
+  final Nurse nurse;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, bg, fg) = nurse.isApproved
+        ? ('موثّق', const Color(0xFFDCFCE7), const Color(0xFF15803D))
+        : nurse.isRejected
+        ? ('مرفوض', const Color(0xFFFEE2E2), const Color(0xFFB91C1C))
+        : ('قيد المراجعة', const Color(0xFFFEF3C7), const Color(0xFFB45309));
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+class _RejectionBox extends StatelessWidget {
+  const _RejectionBox({required this.reason});
+
+  final String reason;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFEE2E2),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'سبب الرفض',
+            style: TextStyle(
+              color: Color(0xFFB91C1C),
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            reason,
+            style: const TextStyle(color: Color(0xFF7F1D1D), fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
   const _Header({required this.nurse});
 
@@ -265,6 +352,19 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (icon, text, color) = nurse.isApproved
+        ? (Icons.verified_user_outlined, 'تم التحقق من الترخيص', kBlue)
+        : nurse.isRejected
+        ? (Icons.error_outline, 'تم رفض الحساب', const Color(0xFFB91C1C))
+        : (
+            Icons.hourglass_top_rounded,
+            'حسابك قيد المراجعة',
+            const Color(0xFFB45309),
+          );
+
+    final name = nurse.fullName.trim();
+    final initial = name.isEmpty ? '?' : name.substring(0, 1);
+
     return Row(
       children: [
         Expanded(
@@ -285,14 +385,14 @@ class _Header extends StatelessWidget {
                 style: const TextStyle(color: kGrey, fontSize: 12),
               ),
               const SizedBox(height: 8),
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.verified_user_outlined, size: 16, color: kBlue),
-                  SizedBox(width: 4),
+                  Icon(icon, size: 16, color: color),
+                  const SizedBox(width: 4),
                   Text(
-                    'تم التحقق من الترخيص',
+                    text,
                     style: TextStyle(
-                      color: kBlue,
+                      color: color,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -307,7 +407,7 @@ class _Header extends StatelessWidget {
           radius: 36,
           backgroundColor: kNavy,
           child: Text(
-            nurse.fullName[0],
+            initial,
             style: const TextStyle(
               color: Colors.white,
               fontSize: 28,

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/core/colors/colors.dart';
 import 'package:home_nursing_platform/features/nurse_screens/shared/arabic_format.dart';
+import 'package:home_nursing_platform/features/offer_screens/models/offer_model.dart';
 import 'package:home_nursing_platform/features/offer_screens/repositories/offer_repository.dart';
+import 'package:home_nursing_platform/features/offer_screens/screens/acceptedOfferDetails_nurse.dart';
 import 'package:home_nursing_platform/features/request_screens/repositories/request_repository.dart';
 
 class AcceptedOffersScreen extends StatefulWidget {
@@ -89,13 +91,42 @@ class _AcceptedOffersScreenState extends State<AcceptedOffersScreen> {
 
   // ───────────── Actions ─────────────
 
-  void _openDetails(AcceptedOfferItem item) {
+  Future<bool> _verify(AcceptedOfferItem item, String otp) async {
+    final custom = widget.onVerifyOtp;
+    if (custom != null) return custom(item, otp);
+    // بترمي BusinessException لو الكود غلط أو المحاولات خلصت.
+    await _requestRepo.markNurseArrived(
+      requestId: item.request.id,
+      enteredCode: otp,
+    );
+    return true;
+  }
+
+  Future<AcceptedOfferItem?> _reloadItem(AcceptedOfferItem item) async {
+    final list = await _offerRepo.getAcceptedOffersForNurse(widget.nurseId);
+    for (final i in list) {
+      if (i.offer.id == item.offer.id) return i;
+    }
+    return null;
+  }
+
+  Future<void> _openDetails(AcceptedOfferItem item) async {
     if (widget.onOpenDetails != null) {
       widget.onOpenDetails!(item);
       return;
     }
-    // هنا اربطيها بشاشة تفاصيل الزيارة بتاعتك لما تبقى جاهزة:
-    // Navigator.of(context).push(...);
+    final confirmed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AcceptedOfferVisitDetailsScreen(
+          item: item,
+          onVerify: (otp) => _verify(item, otp),
+          loadItem: () => _reloadItem(item),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    // بعد تأكيد الوصول الطلب بيبقى arrived وبيختفي من القايمة.
+    _load(silent: confirmed != true);
   }
 
   // ───────────── UI ─────────────
@@ -150,7 +181,7 @@ class _AcceptedOffersScreenState extends State<AcceptedOffersScreen> {
       return _Message(
         text: 'حصلت مشكلة وإحنا بنحمّل عروضك',
         actionLabel: 'حاول تاني',
-        onAction: _load,
+        onAction: () => _load(),
       );
     }
     if (_items.isEmpty) {
@@ -261,10 +292,7 @@ class _TopBar extends StatelessWidget {
 }
 
 class _AcceptedOfferCard extends StatelessWidget {
-  const _AcceptedOfferCard({
-    required this.item,
-    required this.onOpenDetails,
-  });
+  const _AcceptedOfferCard({required this.item, required this.onOpenDetails});
 
   final AcceptedOfferItem item;
   final VoidCallback onOpenDetails;
@@ -276,9 +304,8 @@ class _AcceptedOfferCard extends StatelessWidget {
     final offer = item.offer;
     final request = item.request;
 
-    // عدّلي أسماء الحقول دي (title / address) حسب PatientRequest عندك لو مختلفة.
     final title = request.title;
-    final address = request.detailedAddress ?? request.address;
+    final address = request.detailedAddress ?? request.cityAndDistrict;
     final patientName = item.patientName ?? 'مريض';
 
     return Container(
