@@ -37,6 +37,23 @@ class _NurseBrowseRequestsScreenState extends State<NurseBrowseRequestsScreen> {
   static const _newest = 'الأحدث';
   static const _oldest = 'الأقدم';
 
+  /// نفس قيم الـ enum اللي اسمه assiut_area في الداتابيز.
+  static const _assiutAreas = [
+    'حي شرق أسيوط',
+    'حي غرب أسيوط',
+    'مركز أسيوط',
+    'ديروط',
+    'القوصية',
+    'منفلوط',
+    'أبنوب',
+    'الفتح',
+    'ساحل سليم',
+    'البداري',
+    'صدفا',
+    'أبو تيج',
+    'الغنايم',
+  ];
+
   List<PatientRequest> _requests = [];
   bool _loading = true;
   String? _error;
@@ -70,11 +87,6 @@ class _NurseBrowseRequestsScreenState extends State<NurseBrowseRequestsScreen> {
       if (!mounted) return;
       setState(() {
         _requests = data;
-        // لو المنطقة المختارة اختفت من النتايج نرجع لـ "كل المناطق"
-        if (_location != _allLocations &&
-            !data.any((r) => r.cityAndDistrict == _location)) {
-          _location = _allLocations;
-        }
         _loading = false;
       });
     } catch (e) {
@@ -99,7 +111,8 @@ class _NurseBrowseRequestsScreenState extends State<NurseBrowseRequestsScreen> {
 
   List<PatientRequest> get _visible {
     final list = _requests.where((r) {
-      return _location == _allLocations || r.cityAndDistrict == _location;
+      return _location == _allLocations ||
+          r.cityAndDistrict.contains(_location);
     }).toList();
     list.sort(
       (a, b) => _sort == _newest
@@ -205,8 +218,6 @@ class _NurseBrowseRequestsScreenState extends State<NurseBrowseRequestsScreen> {
 
   // ───────────────────────── Filters ─────────────────────────
   Widget _buildFilters() {
-    final locations = {for (final r in _requests) r.cityAndDistrict}.toList();
-
     return Row(
       children: [
         Expanded(
@@ -220,7 +231,7 @@ class _NurseBrowseRequestsScreenState extends State<NurseBrowseRequestsScreen> {
         Expanded(
           child: _FilterChip(
             label: _location,
-            options: [_allLocations, ...locations],
+            options: const [_allLocations, ..._assiutAreas],
             onSelected: (v) => setState(() => _location = v),
           ),
         ),
