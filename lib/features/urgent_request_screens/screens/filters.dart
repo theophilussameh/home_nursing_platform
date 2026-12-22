@@ -17,7 +17,7 @@ String arabicDigits(Object value) {
 
 const double kPriceMin = 50;
 const double kPriceMax = 1000;
-const int _priceDivisions = 95; // (١٠٠٠ - ٥٠) ÷ ٩٥ = خطوة ١٠ ج.م
+const int _priceDivisions = 95;
 
 
 class UrgentFilters {

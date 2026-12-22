@@ -36,9 +36,6 @@ class _OffersScreenState extends State<OffersScreen> {
 
   String? _busyOfferId;
 
-  /// كود الوصول (4 أرقام). بيتجاب من الداتابيز (get_arrival_code) كل ما
-  /// الشاشة تتحمّل أو تتحدّث طول ما الطلب in_progress، فبيفضل ظاهر
-  /// حتى لو المريض خرج من الشاشة ورجعلها. بيختفي لما الطلب يبقى arrived.
   String? _arrivalCode;
 
   @override
@@ -48,9 +45,8 @@ class _OffersScreenState extends State<OffersScreen> {
     _load();
   }
 
-  // ───────────── البيانات ─────────────
+  // ───────────── Data ─────────────
 
-  /// silent = true وقت السحب للتحديث (من غير دايرة تحميل بتغطي الصفحة).
   Future<void> _load({bool silent = false}) async {
     if (!silent) {
       setState(() {
@@ -116,8 +112,6 @@ class _OffersScreenState extends State<OffersScreen> {
     return ok == true;
   }
 
-  /// قبول العرض: العرض بيبقى accepted، والطلب in_progress، وبيتولّد كود الوصول.
-  /// باقي العروض بتفضل pending كاحتياطي لحد ما الممرض يوصل.
   Future<void> _acceptOffer(Offer offer) async {
     if (_busyOfferId != null) return;
 
@@ -139,19 +133,13 @@ class _OffersScreenState extends State<OffersScreen> {
       await _showArrivalCodeDialog(result.arrivalCode);
       if (mounted) await _load(silent: true);
     } catch (e, st) {
-      debugPrint('OffersScreen._load failed: $e\n$st');
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = true;
-        _errorDetails = e.toString();
-      });
+      debugPrint('acceptOffer failed: $e\n$st');
+      _showMessage(_errorText(e));
     } finally {
       if (mounted) setState(() => _busyOfferId = null);
     }
   }
 
-  /// رفض العرض: الطلب يفضل open لباقي الممرضين.
   Future<void> _rejectOffer(Offer offer) async {
     if (_busyOfferId != null) return;
 
@@ -176,8 +164,6 @@ class _OffersScreenState extends State<OffersScreen> {
     }
   }
 
-  /// بتحدّث حالة الطلب، وبتجيب كود الوصول من الداتابيز طول ما الطلب in_progress.
-  /// لما الممرض يدخل الكود الطلب بيبقى arrived والكود بيختفي.
   Future<void> _syncRequest() async {
     try {
       final all = await _requestRepo.getPatientRequests(widget.patient.id);
@@ -191,14 +177,11 @@ class _OffersScreenState extends State<OffersScreen> {
       debugPrint('OffersScreen._syncRequest failed: $e');
     }
 
-    // الكود بيتعرض بس طول ما الطلب in_progress.
     if (_request.status != RequestStatus.inProgress) {
       _arrivalCode = null;
       return;
     }
 
-    // بنجيبه من الداتابيز كل مرة (مش من اللي في الذاكرة بس)، عشان يفضل ظاهر
-    // لو المريض خرج من الشاشة ورجعلها. لو الطلب فشل بنسيب اللي معانا.
     try {
       _arrivalCode = await _requestRepo.getArrivalCode(_request.id);
     } catch (e) {
@@ -210,12 +193,12 @@ class _OffersScreenState extends State<OffersScreen> {
     return showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تم قبول العرض ✅'),
+        title: const Text('تم قبول العرض '),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'ده كود الوصول. قوليه للممرض لما يوصل عندك.',
+              'ده كود الوصول. قوله للممرض لما يوصل عندك.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 14),
@@ -240,7 +223,6 @@ class _OffersScreenState extends State<OffersScreen> {
     );
   }
 
-  /// اسم الممرض اللي اتقبل عرضه (للصفحة الجديدة).
   String get _acceptedNurseName {
     for (final o in _offers) {
       if (o.status == OfferStatus.accepted) {
@@ -250,7 +232,6 @@ class _OffersScreenState extends State<OffersScreen> {
     return 'الممرض';
   }
 
-  /// بتفتح شيت لكتابة العنوان التفصيلي وبتحفظه (إضافة أو تعديل).
   Future<void> _editAddress() async {
     if (_savingAddress) return;
 
@@ -291,7 +272,7 @@ class _OffersScreenState extends State<OffersScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  // ───────────── نصوص ─────────────
+  // ───────────── Texts ─────────────
 
   String _shortId(String id) => id.length > 6 ? id.substring(0, 6) : id;
 
@@ -302,20 +283,20 @@ class _OffersScreenState extends State<OffersScreen> {
     return n <= 10 ? '$n عروض للمقارنة' : '$n عرض للمقارنة';
   }
 
-  /// مدة الوصول بالدقائق (زي ما الممرض كتبها).
   String _arrivalText(int minutes) => 'خلال $minutes دقيقة';
 
-  /// switch على الـ enum من غير default: Dart هيحذّرك لو ضفتي حالة جديدة ونسيتيها.
   String _statusLabel(OfferStatus status) => switch (status) {
     OfferStatus.pending => 'في انتظار الرد',
     OfferStatus.accepted => 'تم قبول العرض',
     OfferStatus.rejected => 'تم رفض العرض',
   };
 
-  /// الأزرار بتظهر بس للعرض pending طول ما الطلب لسه open.
-  /// بعد قبول عرض، باقي العروض pending بتفضل كاحتياطي من غير أزرار.
   String? _offerStatusText(Offer offer) {
     if (offer.isPending) {
+      if (_request.status == RequestStatus.arrived ||
+          _request.status == RequestStatus.completed) {
+        return 'لم يتم اختياره';
+      }
       return _request.status == RequestStatus.open
           ? null
           : 'عرض احتياطي لحد وصول الممرض';
@@ -368,7 +349,6 @@ class _OffersScreenState extends State<OffersScreen> {
     );
   }
 
-  /// سطر صغير (أيقونة + نص) جوه كارت الملخص.
   Widget _summaryLine(IconData icon, String text) {
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -387,7 +367,6 @@ class _OffersScreenState extends State<OffersScreen> {
     );
   }
 
-  /// كارت ملخص الطلب اللي فوق.
   Widget _buildSummaryCard() {
     final r = _request;
     return Container(
@@ -414,7 +393,6 @@ class _OffersScreenState extends State<OffersScreen> {
             'طلب #${_shortId(r.id)} · ${r.cityAndDistrict}',
             style: const TextStyle(fontSize: 11.5, color: kGrey),
           ),
-          // الموعد والسعر المقترح بيظهروا بس لو موجودين على الطلب.
           if (r.scheduledAt != null)
             _summaryLine(
               Icons.schedule_rounded,
@@ -478,7 +456,6 @@ class _OffersScreenState extends State<OffersScreen> {
     );
   }
 
-  /// كارت العنوان التفصيلي: بيظهر بس بعد قبول عرض (in_progress).
   Widget _buildAddressCard() {
     final raw = _request.detailedAddress;
     final address = (raw == null || raw.isEmpty) ? null : raw;
@@ -557,7 +534,6 @@ class _OffersScreenState extends State<OffersScreen> {
     );
   }
 
-  /// رسالة "لسه مفيش عروض" لما مفيش عروض وصلت على الطلب.
   Widget _buildEmptyState() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 56, 8, 24),
@@ -732,7 +708,6 @@ class _OffersScreenState extends State<OffersScreen> {
   }
 }
 
-/// كارت عرض واحد من ممرض.
 class _OfferCard extends StatelessWidget {
   const _OfferCard({
     required this.nurseName,
@@ -751,13 +726,10 @@ class _OfferCard extends StatelessWidget {
   final String priceText;
   final String arrivalText;
 
-  /// لو مش null بنعرضه بدل أزرار القبول والرفض.
   final String? statusText;
 
-  /// العرض ده بالذات بيتنفّذ عليه إجراء (بنعرض دايرة تحميل على زرار القبول).
   final bool busy;
 
-  /// في إجراء شغال على أي عرض (بنقفل كل الأزرار).
   final bool actionsDisabled;
   final VoidCallback onAccept;
   final VoidCallback onReject;

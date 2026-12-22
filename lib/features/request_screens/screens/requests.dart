@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:home_nursing_platform/features/request_screens/screens/arabic_formatters%20.dart';
 
@@ -34,16 +36,31 @@ class _RequestsScreenState extends State<RequestsScreen> {
   List<_RequestItem> _items = [];
   bool _loading = true;
   bool _error = false;
+  Timer? _poll;
 
   @override
   void initState() {
     super.initState();
     _load();
+
+    _poll = Timer.periodic(const Duration(seconds: 5), (_) {
+      final waiting = _items.any(
+            (i) =>
+        i.request.status == RequestStatus.pendingNurse ||
+            i.request.status == RequestStatus.inProgress,
+      );
+      if (waiting) _load(silent: true);
+    });
   }
 
-  // ───────────── البيانات ─────────────
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
 
-  /// silent = true وقت السحب للتحديث (من غير دايرة تحميل بتغطي الصفحة).
+  // ───────────── Data ─────────────
+
   Future<void> _load({bool silent = false}) async {
     if (!silent) {
       setState(() {
@@ -53,7 +70,12 @@ class _RequestsScreenState extends State<RequestsScreen> {
     }
 
     try {
-      final requests = await _requestRepo.getPatientRequests(widget.patient.id);
+      final fetched = await _requestRepo.getPatientRequests(widget.patient.id);
+      final updated = await Future.wait(fetched.map(_completeIfArrived));
+      final requests = [
+        ...updated.where((r) => !_isDone(r.status)),
+        ...updated.where((r) => _isDone(r.status)),
+      ];
       final counts = await Future.wait(requests.map(_offersCount));
 
       if (!mounted) return;
@@ -66,7 +88,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
         _error = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || (silent && _items.isNotEmpty)) return;
       setState(() {
         _loading = false;
         _error = true;
@@ -74,7 +96,19 @@ class _RequestsScreenState extends State<RequestsScreen> {
     }
   }
 
-  /// عدد العروض اللي وصلت على الطلب (لو حصل خطأ بنعتبره صفر).
+  bool _isDone(RequestStatus status) =>
+      status == RequestStatus.arrived || status == RequestStatus.completed;
+
+  Future<PatientRequest> _completeIfArrived(PatientRequest request) async {
+    if (request.status != RequestStatus.arrived) return request;
+    try {
+      return await _requestRepo.completeRequest(request.id);
+    } catch (e) {
+      debugPrint('RequestsScreen.completeRequest failed: $e');
+      return request;
+    }
+  }
+
   Future<int> _offersCount(PatientRequest request) async {
     if (request.isDirectBooking) return 0;
     try {
@@ -85,24 +119,23 @@ class _RequestsScreenState extends State<RequestsScreen> {
     }
   }
 
-  // ───────────── نصوص ─────────────
+  // ───────────── Texts ─────────────
 
   String _shortId(String id) => id.length > 6 ? id.substring(0, 6) : id;
 
-  /// switch على الـ enum من غير default: Dart هيحذّرك لو ضفتي حالة جديدة ونسيتيها.
   String _statusLabel(RequestStatus status) => switch (status) {
     RequestStatus.pendingNurse => 'في انتظار رد الممرض',
     RequestStatus.open => 'مفتوح',
     RequestStatus.inProgress => 'تم قبول عرض',
-    RequestStatus.arrived => 'الممرض وصل',
-    RequestStatus.completed => 'مكتمل',
+    RequestStatus.arrived => 'مكتملة',
+    RequestStatus.completed => 'مكتملة',
 
     RequestStatus.cancelled => 'ملغي',
   };
 
   String _chipText(_RequestItem item) {
     final r = item.request;
-    if (r.isDirectBooking) return _statusLabel(r.status);
+    if (_isDone(r.status) || r.isDirectBooking) return _statusLabel(r.status);
     if (r.status == RequestStatus.open) {
       return item.offersCount > 0 ? 'وصلت عروض' : 'في انتظار العروض';
     }
@@ -120,20 +153,21 @@ class _RequestsScreenState extends State<RequestsScreen> {
   String _offersLine(int n) {
     if (n == 0) return 'لا يوجد عروض بعد ';
     final what = n == 1
-        ? 'عرض واحد وصل ليكي'
+        ? 'عرض واحد وصل'
         : n == 2
-        ? 'عرضين وصلوا ليكي'
+        ? 'عرضين وصلوا'
         : n <= 10
-        ? '$n عروض وصلوا ليكي'
-        : '$n عرض وصلوا ليكي';
-    return '$what · راجعي العروض';
+        ? '$n عروض وصلوا'
+        : '$n عرض وصلوا';
+    return '$what · راجع العروض';
   }
   String _cardLine(_RequestItem item) {
     final r = item.request;
+    if (_isDone(r.status)) return 'تمت الزيارة';
     if (r.isDirectBooking) {
       return switch (r.status) {
         RequestStatus.pendingNurse => 'في انتظار موافقة الممرض',
-        RequestStatus.inProgress => 'الممرض قبل · أضيفي عنوانك',
+        RequestStatus.inProgress => 'الممرض قبل · أضيف عنوانك',
         _ => _statusLabel(r.status),
       };
     }
@@ -151,8 +185,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
     );
   }
 
-  void _openRequest(_RequestItem item) {
-    Navigator.push(
+  Future<void> _openRequest(_RequestItem item) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => item.request.isDirectBooking
@@ -163,6 +197,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
             : OffersScreen(patient: widget.patient, request: item.request),
       ),
     );
+    if (mounted) _load(silent: true);
   }
 
   // ───────────── ui ─────────────
@@ -211,10 +246,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
   }
 
   Widget _buildMessage(
-    String text, {
-    String? actionText,
-    VoidCallback? onAction,
-  }) {
+      String text, {
+        String? actionText,
+        VoidCallback? onAction,
+      }) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(24, 80, 24, 24),
@@ -262,26 +297,28 @@ class _RequestsScreenState extends State<RequestsScreen> {
       onRefresh: () => _load(silent: true),
       child: _items.isEmpty
           ? _buildMessage(
-              'لسه مفيش طلبات.\nاضغطي على "اضافة طلب جديد" علشان تبدأي.',
-            )
+        'لسه مفيش طلبات.\nاضغطي على "اضافة طلب جديد".',
+      )
           : ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              itemCount: _items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (_, i) {
-                final item = _items[i];
-                return _RequestCard(
-                  title: item.request.title,
-                  chipText: _chipText(item),
-                  subtitle: _subtitle(item.request),
-                  offersLine: _cardLine(item),
-                  hasOffers:
-                  item.offersCount > 0 || item.request.isDirectBooking,
-                  onTap: () => _openRequest(item),
-                );
-              },
-            ),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        itemCount: _items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, i) {
+          final item = _items[i];
+          return _RequestCard(
+            title: item.request.title,
+            chipText: _chipText(item),
+            subtitle: _subtitle(item.request),
+            offersLine: _cardLine(item),
+            hasOffers:
+            !_isDone(item.request.status) &&
+                (item.offersCount > 0 || item.request.isDirectBooking),
+            isDone: _isDone(item.request.status),
+            onTap: () => _openRequest(item),
+          );
+        },
+      ),
     );
   }
 
@@ -320,7 +357,6 @@ class _RequestsScreenState extends State<RequestsScreen> {
   }
 }
 
-/// كارت طلب واحد (زي التصميم): العنوان + الحالة + رقم الطلب + سطر العروض.
 class _RequestCard extends StatelessWidget {
   const _RequestCard({
     required this.title,
@@ -328,6 +364,7 @@ class _RequestCard extends StatelessWidget {
     required this.subtitle,
     required this.offersLine,
     required this.hasOffers,
+    required this.isDone,
     required this.onTap,
   });
 
@@ -336,17 +373,19 @@ class _RequestCard extends StatelessWidget {
   final String subtitle;
   final String offersLine;
   final bool hasOffers;
+
+  final bool isDone;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
-      side: const BorderSide(color: kBlue),
+      side: BorderSide(color: isDone ? kBorder : kBlue),
     );
 
-    return Material(
-      color: kSelectedBg,
+    final card = Material(
+      color: isDone ? Colors.white : kSelectedBg,
       shape: shape,
       child: InkWell(
         onTap: onTap,
@@ -408,5 +447,7 @@ class _RequestCard extends StatelessWidget {
         ),
       ),
     );
+
+    return Opacity(opacity: isDone ? 0.55 : 1, child: card);
   }
 }

@@ -26,6 +26,16 @@ class _MainPatientScreenState extends State<MainPatientScreen> {
     _refresh();
   }
 
+  bool _wasCurrent = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    if (isCurrent && !_wasCurrent) _refresh();
+    _wasCurrent = isCurrent;
+  }
+
   Future<void> _refresh() async {
     try {
       final fresh = await PatientRepository().findPatientProfile(
@@ -41,12 +51,20 @@ class _MainPatientScreenState extends State<MainPatientScreen> {
   String get _city =>
       patient.cityAndDistrict.split(RegExp(r'[·\-]')).first.trim();
 
+  String get _firstName {
+    final parts = patient.fullName.trim().split(RegExp(r'\s+'));
+    if (parts.first == 'عبد' && parts.length > 1) {
+      return '${parts[0]} ${parts[1]}';
+    }
+    return parts.first;
+  }
+
   // ───────────── ui ─────────────
 
   Widget _buildHeader() {
     return Row(
       children: [
-        const SizedBox(width: 38), // مساحة فاضية عشان العنوان يفضل في النص
+        const SizedBox(width: 38),
         const Expanded(
           child: Text(
             'رِعاية',
@@ -94,7 +112,7 @@ class _MainPatientScreenState extends State<MainPatientScreen> {
                 _buildHeader(),
                 const SizedBox(height: 28),
                 Text(
-                  'أهلًا يا ${patient.fullName}',
+                  'أهلًا يا $_firstName',
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
@@ -159,7 +177,7 @@ class _MainPatientScreenState extends State<MainPatientScreen> {
                 ActionCard(
                   icon: Icons.history,
                   title: 'ممرضين تعاملت معهم',
-                  subtitle: 'اطلبي رعاية من ممرض تعرفيه',
+                  subtitle: 'اطلب رعاية من ممرض تعرفه',
                   onTap: () {
                     // TODO: صفحة الممرضين السابقين
                   },
@@ -168,7 +186,7 @@ class _MainPatientScreenState extends State<MainPatientScreen> {
                 ActionCard(
                   icon: Icons.headset_mic_outlined,
                   title: 'الدعم الفني',
-                  subtitle: 'فريق رعاية معاكي في كل خطوة',
+                  subtitle: 'فريق رعاية معاك في كل خطوة',
                   onTap: () {
                     // TODO : صفحة الدعم الفني
                   },
@@ -177,56 +195,6 @@ class _MainPatientScreenState extends State<MainPatientScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildBottomBar() {
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: kBorder)),
-      ),
-      child: BottomNavigationBar(
-        currentIndex: 0,
-        onTap: (i) {
-          // TODO: التنقل بين التابات لما الصفحات تجهز
-        },
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        selectedItemColor: kBlue,
-        unselectedItemColor: kGrey,
-        selectedLabelStyle: const TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          fontFamily: 'Cairo',
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontSize: 11.5,
-          fontFamily: 'Cairo',
-        ),
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'الرئيسية',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.assignment_outlined),
-            activeIcon: Icon(Icons.assignment),
-            label: 'طلباتي',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.chat_bubble_outline),
-            activeIcon: Icon(Icons.chat_bubble),
-            label: 'الرسائل',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'حسابي',
-          ),
-        ],
       ),
     );
   }

@@ -98,7 +98,6 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
       );
 
       final user = res.user;
-      // لو الإيميل متسجل قبل كده، Supabase مبيرميش error، بيرجّع identities فاضية
       if (user == null || (user.identities?.isEmpty ?? false)) {
         _showMessage('الإيميل ده مسجل قبل كده');
         return;
@@ -118,7 +117,6 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
         MaterialPageRoute(
           builder: (_) => OtpScreen(
             email: email,
-            // بيتنفذ بعد نجاح التحقق من الكود
             onVerified: () => _patientRepo.registerPatientProfile(patient),
             onDone: () {
               Navigator.of(context).pushAndRemoveUntil(

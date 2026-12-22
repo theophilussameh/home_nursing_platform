@@ -40,12 +40,14 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
         title: const Text('تسجيل الخروج'),
-        content: const Text('متأكدة إنك عايزة تسجلي خروج؟'),
+        content: const Text('متأكد إنك عايز تسجل خروج؟'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('رجوع'),
+            child: const Text('رجوع', style: TextStyle(color: kNavy)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -118,7 +120,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
   }
 
   Widget _buildIdentity() {
-    final city = _patient.cityAndDistrict.split('-').first;
+    final city = _patient.cityAndDistrict;
 
     return Row(
       children: [
@@ -222,29 +224,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     );
   }
 
-  Widget _buildPrivacyNote() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: kSelectedBg,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: const Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.verified_user_outlined, size: 20, color: kBlue),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'عنوانك التفصيلي خاص. مش بيظهر لأي ممرض إلا بعد قبوله للزيارة '
-              'وموافقتك على المشاركة.',
-              style: TextStyle(fontSize: 12.5, color: kGrey, height: 1.6),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+
 
   Widget _buildLogoutButton() {
     return SizedBox(
@@ -313,8 +293,6 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                   _buildIdentity(),
                   const SizedBox(height: 20),
                   _buildContactCard(),
-                  const SizedBox(height: 16),
-                  _buildPrivacyNote(),
                   const SizedBox(height: 20),
                   _buildEditButton(context),
                   const SizedBox(height: 12),

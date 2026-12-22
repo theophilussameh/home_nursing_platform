@@ -15,7 +15,7 @@ class PatientBottomBar extends StatelessWidget {
   final Patient patient;
 
   void _onTap(BuildContext context, int index) {
-    if (index == currentIndex) return;
+    if (index == currentIndex && index != 0) return;
 
     switch (index) {
       case 0:
@@ -34,7 +34,7 @@ class PatientBottomBar extends StatelessWidget {
         );
         break;
       default:
-      // TODO: صفحة الرسائل (2) وصفحة حسابي (3) لما تجهز
+      // TODO: صفحة الرسائل (3) لما تجهز
         break;
     }
   }
