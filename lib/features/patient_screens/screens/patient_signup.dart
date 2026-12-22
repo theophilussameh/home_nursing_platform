@@ -145,7 +145,7 @@ class _PatientSignupScreenState extends State<PatientSignupScreen> {
       case 'weak_password':
         return 'كلمة المرور ضعيفة';
       case 'over_email_send_rate_limit':
-        return 'حاولت كتير، استنى شوية وجرّب تاني';
+        return 'حاولت كتير، شوية وجرّب تاني';
       default:
         return 'حدث خطأ، حاول مجدداً';
     }
