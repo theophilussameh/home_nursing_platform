@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/colors/colors.dart';
 
-/// بتطلع من تحت: خطوة للتاريخ وخطوة للوقت، وترجّع DateTime (أو null لو اتقفلت).
 Future<DateTime?> showScheduleSheet(BuildContext context) {
   return showModalBottomSheet<DateTime>(
     context: context,
@@ -33,12 +32,12 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
 
   bool _timeStep = false;
 
-  // التاريخ
+  // date
   late int _year;
   late int _month;
   late int _day;
 
-  // الوقت
+  // time
   late int _hour12; // 1..12
   late int _minuteIdx; // كل 5 دقايق: 0..11
   late bool _pm;
@@ -59,7 +58,6 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
     _month = _now.month;
     _day = _now.day;
 
-    // أقرب 5 دقايق جاية
     final t = DateTime(_now.year, _now.month, _now.day, _now.hour,
         (_now.minute ~/ 5 + 1) * 5);
     _hour12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
@@ -242,8 +240,8 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
                   ? Center(
                 child: Text(
                   _timeStep
-                      ? 'الوقت ده فات، اختاري وقت لاحق.'
-                      : 'التاريخ ده فات، اختاري تاريخ لاحق.',
+                      ? 'الوقت ده فات، اختار وقت لاحق.'
+                      : 'التاريخ ده فات، اختار تاريخ لاحق.',
                   style: const TextStyle(
                     fontSize: 12.5,
                     color: Color(0xFFD64545),

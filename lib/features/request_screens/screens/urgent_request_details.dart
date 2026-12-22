@@ -67,8 +67,7 @@ class _DirectRequestDetailsScreenState
       debugPrint('DirectRequest load failed: $e');
     }
 
-    if (_request.status == RequestStatus.inProgress ||
-        _request.status == RequestStatus.arrived) {
+    if (_request.status == RequestStatus.inProgress) {
       try {
         final code = await _repo.getArrivalCode(_request.id);
         if (code != null) _arrivalCode = code;
@@ -123,7 +122,7 @@ class _DirectRequestDetailsScreenState
         detailedAddress: updated.detailedAddress,
         nurseId: updated.nurseId,
         serviceId: updated.serviceId,
-        nurse: _request.nurse, // addDetailedAddress مبترجعش بيانات الممرض
+        nurse: _request.nurse,
       ));
       _showMessage('تم حفظ العنوان التفصيلي');
     } on BusinessException catch (e) {
@@ -229,7 +228,6 @@ class _DirectRequestDetailsScreenState
     );
   }
 
-  /// كارت الممرض + حالة الطلب.
   Widget _buildNurseCard() {
     final nurse = _request.nurse;
     final name = (nurse?.fullName ?? '').isEmpty ? 'الممرض' : nurse!.fullName;
@@ -248,12 +246,7 @@ class _DirectRequestDetailsScreenState
       const Color(0xFFE6F6EC),
       const Color(0xFF1E8E4E),
       ),
-      RequestStatus.arrived => (
-      'الممرض وصل',
-      const Color(0xFFE6F6EC),
-      const Color(0xFF1E8E4E),
-      ),
-      RequestStatus.completed => (
+      RequestStatus.arrived || RequestStatus.completed => (
       'تمت الزيارة',
       const Color(0xFFE6F6EC),
       const Color(0xFF1E8E4E),
@@ -366,7 +359,7 @@ class _DirectRequestDetailsScreenState
           ),
           const SizedBox(height: 6),
           const Text(
-            'قولي للممرض الكود لما يوصل عندك.',
+            'قوله للممرض لتأكيد الوصول.',
             style: TextStyle(fontSize: 12, color: kGrey),
           ),
         ],
@@ -374,7 +367,6 @@ class _DirectRequestDetailsScreenState
     );
   }
 
-  /// كارت العنوان: ظاهر من أول لحظة، ومقفول لحد ما الممرض يوافق.
   Widget _buildAddressCard() {
     final enabled = _request.canAddDetailedAddress;
     final address = _request.detailedAddress;
@@ -416,7 +408,7 @@ class _DirectRequestDetailsScreenState
               hasAddress
                   ? address
                   : enabled
-                  ? 'الممرض قبل طلبك. أضيفي عنوانك بالتفصيل علشان يوصلك.'
+                  ? 'الممرض قبل طلبك. أضيف عنوانك بالتفصيل.'
                   : 'هتقدر تضيف العنوان بعد ما الممرض يوافق على طلبك.',
               style: TextStyle(
                 fontSize: 12.5,
@@ -482,8 +474,7 @@ class _DirectRequestDetailsScreenState
           _buildNurseCard(),
           const SizedBox(height: 16),
           if (code != null &&
-              (_request.status == RequestStatus.inProgress ||
-                  _request.status == RequestStatus.arrived)) ...[
+              _request.status == RequestStatus.inProgress) ...[
             _buildArrivalCodeCard(code),
             const SizedBox(height: 16),
           ],

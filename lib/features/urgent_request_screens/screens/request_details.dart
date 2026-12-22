@@ -9,14 +9,9 @@ import '../../request_screens/repositories/request_repository.dart';
 import '../../offer_screens/exceptions/business_exception.dart';
 import '../../patient_screens/shared_widgets/date_time_urgent_request.dart';
 import '../../request_screens/screens/urgent_request_details.dart';
-// ───────────── السعر النهائي (موقوف مؤقتاً لحد ما نتأكد منه) ─────────────
 /*
-/// مصاريف المواصلات.
-/// TODO: تيجي من الداتا بيز / تتحسب حسب المنطقة.
 const double _kTransportFee = 20;
 
-/// رسوم المنصة.
-/// TODO: تيجي من الإعدادات.
 const double _kPlatformFee = 5;
 */
 
@@ -29,16 +24,17 @@ class RequestDetailsScreen extends StatelessWidget {
 
   final Patient patient;
   final NurseService service;
-
+  static bool _sending = false;
   // double get _finalPrice => service.price + _kTransportFee + _kPlatformFee;
 
   Future<void> _requestService(BuildContext context) async {
     final when = await showScheduleSheet(context);
+    if (_sending) return;
     if (when == null || !context.mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-
+    _sending = true;
     try {
       final request = await RequestRepository().createDirectServiceRequest(
         patientId: patient.id,
@@ -57,8 +53,10 @@ class RequestDetailsScreen extends StatelessWidget {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('حصل خطأ أثناء إرسال الطلب، حاولي تاني')),
+        const SnackBar(content: Text('حصل خطأ أثناء إرسال الطلب، حاول تاني')),
       );
+    }finally {
+      _sending = false;
     }
   }
   // ───────────── ui ─────────────

@@ -93,13 +93,12 @@ class _EditPprofileScreen extends State<EditPprofileScreen> {
           fullName: name,
           cityAndDistrict: city,
           phoneNumber: phone,
-          email: widget.patient.email, // الإيميل مبيتغيّرش من هنا
+          email: widget.patient.email,
         ),
       );
 
       if (!mounted) return;
       _showMessage('تم حفظ التعديلات');
-      // بنرجّع المريض بعد التعديل للصفحة اللي فتحت الصفحة دي.
       Navigator.pop(context, saved);
     } on PostgrestException {
       _showMessage('حصل خطأ أثناء حفظ التعديلات، حاول تاني');
@@ -246,7 +245,7 @@ class _EditPprofileScreen extends State<EditPprofileScreen> {
           ),
         ),
       ),
-      // تاب "حسابي" هو المختار في الصفحة دي.
+
       bottomNavigationBar: PatientBottomBar(
         currentIndex: 3,
         patient: widget.patient,

@@ -10,7 +10,6 @@ import '../../patient_screens/models/patient_model.dart';
 import '../../patient_screens/shared_widgets/custom_widget.dart';
 import 'requests.dart';
 
-/// صفحة "انشر طلبك" — بتفتح من زرار "اطلب ممرض" في الصفحة الرئيسية.
 class MakePostScreen extends StatefulWidget {
   const MakePostScreen({super.key, required this.patient});
 
@@ -52,7 +51,7 @@ class _MakePostScreenState extends State<MakePostScreen> {
     super.dispose();
   }
 
-  // ───────────── التاريخ والوقت ─────────────
+  // ───────────── Date & Time ─────────────
 
   DateTime? get _scheduledAt {
     final d = _selectedDate;
@@ -88,7 +87,6 @@ class _MakePostScreenState extends State<MakePostScreen> {
       _selectedDate = picked;
       _dateController.text = _dateLabel(picked);
 
-      // لو اخترتي النهارده والوقت المختار قبل كده عدّى، نمسحه.
       final scheduled = _scheduledAt;
       if (scheduled != null && !scheduled.isAfter(DateTime.now())) {
         _selectedTime = null;
@@ -128,7 +126,6 @@ class _MakePostScreenState extends State<MakePostScreen> {
     return null;
   }
 
-  /// السعر اختياري، بس لو اتكتب لازم يكون أكبر من صفر (زي الـ repository).
   String? _validatePrice(String? value) {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return null;
@@ -137,7 +134,7 @@ class _MakePostScreenState extends State<MakePostScreen> {
     return null;
   }
 
-  // ───────────── Submit (حفظ بيانات الطلب) ─────────────
+  // ───────────── Submit ─────────────
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate() || _isLoading) return;
@@ -156,7 +153,6 @@ class _MakePostScreenState extends State<MakePostScreen> {
         description: _notesController.text.trim(),
         cityAndDistrict: _locationController.text.trim(),
         suggestedPrice: suggestedPrice,
-        // الـ validator ضامن إن التاريخ والوقت مختارين قبل ما نوصل هنا.
         scheduledDate: _selectedDate!,
         scheduledTime: _selectedTime!,
       );
@@ -387,7 +383,6 @@ class _MakePostScreenState extends State<MakePostScreen> {
   }
 }
 
-/// عنوان + حقل (للحقول اللي AppTextField مش بيغطيها: رقم، تاريخ/وقت، ملاحظات متعددة الأسطر).
 class _LabeledField extends StatelessWidget {
   const _LabeledField({required this.label, required this.child});
 
@@ -414,15 +409,10 @@ class _LabeledField extends StatelessWidget {
   }
 }
 
-// ════════════════════════════════════════════════════════════════════════
-// نافذة اختيار التاريخ: يوم / شهر / سنة (3 عجلات)
-// السنين بتبدأ من السنة الحالية لفوق، ومفيش اختيار لأي يوم عدّى.
-// ════════════════════════════════════════════════════════════════════════
 
 class _DateWheelDialog extends StatefulWidget {
   const _DateWheelDialog({required this.minDate, this.initial});
 
-  /// أقل تاريخ مسموح (النهارده الساعة 12 بالليل).
   final DateTime minDate;
   final DateTime? initial;
 
@@ -431,7 +421,7 @@ class _DateWheelDialog extends StatefulWidget {
 }
 
 class _DateWheelDialogState extends State<_DateWheelDialog> {
-  static const int _yearsCount = 5; // السنة الحالية + 4 سنين قدام
+  static const int _yearsCount = 5;
 
   late final List<int> _years = List.generate(
     _yearsCount,
@@ -446,7 +436,6 @@ class _DateWheelDialogState extends State<_DateWheelDialog> {
   late FixedExtentScrollController _monthCtrl;
   late FixedExtentScrollController _dayCtrl;
 
-  // بنغيّر الرقم ده كل ما نعمل عجلة جديدة عشان Flutter يبنيها من الأول.
   int _monthEpoch = 0;
   int _dayEpoch = 0;
 
@@ -507,7 +496,6 @@ class _DateWheelDialogState extends State<_DateWheelDialog> {
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
-  /// بعد تغيير السنة أو الشهر: نظبط اليوم، ونعيد بناء عجلة الأيام لو المدى اتغيّر.
   void _refreshDays(int oldStart, int oldEnd) {
     final start = _startDay(_year, _month);
     final end = _endDay(_year, _month);
@@ -600,16 +588,11 @@ class _DateWheelDialogState extends State<_DateWheelDialog> {
   }
 }
 
-// ════════════════════════════════════════════════════════════════════════
-// نافذة اختيار الوقت: ساعة / دقيقة / صباحًا أو مساءً (3 عجلات)
-// ════════════════════════════════════════════════════════════════════════
-
 class _TimeWheelDialog extends StatefulWidget {
   const _TimeWheelDialog({this.initial, this.date});
 
   final TimeOfDay? initial;
 
-  /// التاريخ المختار؛ لو هو النهارده بنمنع اختيار وقت عدّى.
   final DateTime? date;
 
   @override
@@ -625,8 +608,8 @@ class _TimeWheelDialogState extends State<_TimeWheelDialog> {
   ];
   static const List<String> _periodLabels = ['صباحًا', 'مساءً'];
 
-  late int _hour12; // 1..12
-  late int _minute; // 0..59
+  late int _hour12;
+  late int _minute;
   late bool _isPm;
 
   late final FixedExtentScrollController _hourCtrl;
@@ -703,11 +686,6 @@ class _TimeWheelDialogState extends State<_TimeWheelDialog> {
   }
 }
 
-// ════════════════════════════════════════════════════════════════════════
-// مكونات مشتركة للنافذتين
-// ════════════════════════════════════════════════════════════════════════
-
-/// شكل النافذة: عنوان + 3 عجلات + أزرار تأكيد وإلغاء.
 class _WheelDialogShell extends StatelessWidget {
   const _WheelDialogShell({
     required this.title,
@@ -796,8 +774,6 @@ class _WheelDialogShell extends StatelessWidget {
   }
 }
 
-/// عجلة واحدة (يوم / شهر / سنة / ساعة ...) بنفس ستايل الصورة:
-/// خطين أزرق فوق وتحت العنصر المختار، والعنصر المختار أكبر وبلون كحلي.
 class _Wheel extends StatelessWidget {
   const _Wheel({
     super.key,

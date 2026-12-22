@@ -248,7 +248,7 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
           _buildNurseChip(),
           const SizedBox(height: 10),
           const Text(
-            'دلوقتي تقدري تشاركي عنوانك',
+            'دلوقتي تقدر تشارك عنوانك',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -278,7 +278,7 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
           TextFormField(
             controller: _center,
             textInputAction: TextInputAction.next,
-            validator: (v) => _required(v, 'اكتبي اسم المركز'),
+            validator: (v) => _required(v, 'اكتب اسم المركز'),
             style: const TextStyle(fontSize: 14, color: kNavy),
             decoration: appInputDecoration('.....'),
           ),
@@ -288,7 +288,7 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
           TextFormField(
             controller: _street,
             textInputAction: TextInputAction.next,
-            validator: (v) => _required(v, 'اكتبي اسم الشارع'),
+            validator: (v) => _required(v, 'اكتب اسم الشارع'),
             style: const TextStyle(fontSize: 14, color: kNavy),
             decoration: appInputDecoration('.....'),
           ),
@@ -305,7 +305,7 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
                     TextFormField(
                       controller: _building,
                       textInputAction: TextInputAction.next,
-                      validator: (v) => _required(v, 'اكتبي رقم العمارة'),
+                      validator: (v) => _required(v, 'اكتب رقم العمارة'),
                       style: const TextStyle(fontSize: 14, color: kNavy),
                       decoration: appInputDecoration('.....'),
                     ),
@@ -321,7 +321,7 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
                     TextFormField(
                       controller: _floor,
                       textInputAction: TextInputAction.next,
-                      validator: (v) => _required(v, 'اكتبي الدور'),
+                      validator: (v) => _required(v, 'اكتب الدور'),
                       style: const TextStyle(fontSize: 14, color: kNavy),
                       decoration: appInputDecoration('.....'),
                     ),
@@ -374,7 +374,7 @@ class _VisitAddressScreenState extends State<VisitAddressScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'بالتأكيد، بتوافقي على مشاركة هذا العنوان مع ${widget.nurseName}.',
+                'بالتأكيد، بتوافق على مشاركة هذا العنوان مع ${widget.nurseName}.',
                 style: const TextStyle(fontSize: 11.5, color: kGrey),
               ),
               const SizedBox(height: 10),
